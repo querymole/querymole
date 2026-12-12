@@ -62,10 +62,11 @@ Related.
 | [0051](0051-connection-manager-test-button-and-groups.md) | Connection manager: a test button and groups of connections | Accepted (implemented) |
 | [0052](0052-connect-animation-start-without-connection-automatic-update-check.md) | Connect animation, starting without a connection, automatic update check | Accepted (implemented) |
 | [0053](0053-groups-in-the-connect-dialog-and-stored-ssh-password.md) | Groups in the connect dialog's list, and the stored SSH password | Accepted (implemented) |
-| [0054](0054-server-profiles-and-capabilities-manticore-first.md) | Server profiles and capabilities for MySQL-protocol servers, Manticore first | Proposed |
+| [0054](0054-server-profiles-and-capabilities-manticore-first.md) | Server profiles and capabilities for MySQL-protocol servers, Manticore first | Proposed; detection rules and capability table amended by ADR-0058 |
 | [0055](0055-version-numbers-from-1-0-0.md) | Version numbers from 1.0.0 on | Accepted |
 | [0056](0056-connection-character-set-utf8mb4.md) | The connection uses utf8mb4 | Accepted |
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
+| [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed |
 
 ## Numbering
 

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # ADR-0054 — Server profiles and capabilities for MySQL-protocol servers, Manticore first
 
-- Status: Proposed
+- Status: Proposed; detection rules and capability table amended by ADR-0058
 - Date: 2026-11-22
 - Deciders: Harald Lapp (project owner)
 
