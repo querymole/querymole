@@ -73,7 +73,9 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 
 **After 1.0.0 (minor releases)**
 - A memory guard for large result sets: pause and ask before the machine runs out of memory (ADR-0057, proposed).
-- Other MySQL-protocol servers, Manticore first (ADR-0054).
+- Other MySQL-protocol servers, Manticore first (ADR-0054). Server knowledge (detection, capabilities, splitting,
+  highlighting rules, catalog queries) from libdbspec instead of tables of our own (ADR-0058, proposed; developed on a
+  branch, merged after 1.0.0; what is asked of libdbspec: `docs/libdbspec-requests.md`).
 - The modern icon set (branch `design/modern-icons`; its ADR needs a free number before it is merged, master uses
   0053 to 0055).
 - macOS (ADR-0039), PostgreSQL and others behind the driver seam (ADR-0010).

@@ -66,7 +66,7 @@ Related.
 | [0055](0055-version-numbers-from-1-0-0.md) | Version numbers from 1.0.0 on | Accepted |
 | [0056](0056-connection-character-set-utf8mb4.md) | The connection uses utf8mb4 | Accepted |
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
-| [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed |
+| [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
 
 ## Numbering
 
