@@ -184,6 +184,18 @@ an installer (ADR-0014); macOS is deferred (ADR-0039; `docs/macos-setup.md`).
 - Result grid, summary row: for selected (or all) numeric columns, sum, count, average, minimum and maximum of the
   loaded rows, shown in a row or bar under the grid. Off by default; needs an ADR (layout, behaviour while rows
   still load and with NULLs).
+- Query extensions (idea from PlumeSQL's extensions, 2026-12-21; take the idea, not their format): a bookmark or
+  `.sql` file whose comment annotations turn it into a small tool, e.g. typed inputs for its parameters (the original
+  already has query parameters), a button per result row (kill the thread of a `PROCESSLIST` row) with a
+  confirmation, a refresh interval, read-only, "for table" (offered in a table's context menu). Plain comments to a
+  version that does not know them, so files stay readable. Examples: long-running statements, lock waits from
+  `performance_schema`/`sys`. Which ones fit a server could later come from ADR-0058. Off by default; needs an ADR
+  with a small set of annotations first.
+- Static charts on top of query extensions (later, its own ADR after the one above): `-- @chart bar x=... y=...`
+  (bar, line, area, pie, scatter), drawn from the loaded result with TAChart (ships with Lazarus; check its licence
+  against `docs/licenses.md`) in a panel or tab beside the grid like EXPLAIN, with a row limit, saved as PNG/SVG. No
+  JavaScript, no animation. PlumeSQL's command extensions (running external tools) and JS grid extensions are out of
+  scope.
 - SQL editor, tab width: the query area and the script editor use a fixed tab width of 2 (`TabSize := 2` in
   `QueryBrowser.pas` and `ScriptPanel.pas`, as in the original, which has no setting for it). An entry in the options
   (and perhaps "insert spaces instead of tabs") is a new feature: needs an ADR, default 2.
