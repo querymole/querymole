@@ -60,7 +60,7 @@ application's self-tests run against all six servers in throw-away containers.
 
 ## Download and run
 
-Releases are published on GitHub: **<https://github.com/aurora/querymole/releases>**. Until 1.0.0 they are
+Releases are published on GitHub: **<https://github.com/querymole/querymole/releases>**. Until 1.0.0 they are
 pre-releases (betas and release candidates of 1.0.0, ADR-0055).
 
 <table>
@@ -121,7 +121,7 @@ Details and the state of the Linux port: [docs/linux-port.md](docs/linux-port.md
 
 ## Reporting problems
 
-Please open an issue at **<https://github.com/aurora/querymole/issues>** with:
+Please open an issue at **<https://github.com/querymole/querymole/issues>** with:
 
 - the version (Help > About), the operating system and, on Linux, the desktop;
 - the server and its version;

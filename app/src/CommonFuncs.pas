@@ -15,7 +15,7 @@ const
   // Name of the product and its home (ADR-0030). The original's name appears only where the program
   // says what it is based on, and where it looks for an installed original.
   RevivalProductName = 'QueryMole';
-  RevivalProjectUrl = 'https://github.com/aurora/querymole';
+  RevivalProjectUrl = 'https://github.com/querymole/querymole';
 
 // Version shown to the user: that of the revival, e.g. "0.1.0 beta.1" (VERSION file). product_version is the
 // version of the original this program is based on.

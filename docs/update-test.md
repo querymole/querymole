@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # Testing the update mechanism
 
-The program reads the GitHub releases of `aurora/querymole` (ADR-0037). The environment variable `QBR_UPDATE_URL`
+The program reads the GitHub releases of `querymole/querymole` (ADR-0037). The environment variable `QBR_UPDATE_URL`
 replaces that feed, so that an update cycle can be tested without publishing on the project:
 
 | Value of `QBR_UPDATE_URL` | Feed | Use |
@@ -63,7 +63,7 @@ README), a GitHub token that may write its releases, vpk as in the header of `to
    ```
 
    "Check for Updates ..." should offer 0.1.0-alpha.4, download it, restart and show alpha.4 in the About dialog; a
-   second check says it is the latest version. Without the variable the program would look at `aurora/querymole`.
+   second check says it is the latest version. Without the variable the program would look at `querymole/querymole`.
 5. **Clean up:** `git checkout VERSION`; uninstall QueryMole in the Windows settings; delete
    the test releases or the repository when done.
 

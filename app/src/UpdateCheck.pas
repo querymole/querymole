@@ -10,7 +10,7 @@ unit UpdateCheck;
 interface
 
 const
-  UpdateRepositoryUrl = 'https://github.com/aurora/querymole';     // CommonFuncs.RevivalProjectUrl (ADR-0030)
+  UpdateRepositoryUrl = 'https://github.com/querymole/querymole';     // CommonFuncs.RevivalProjectUrl (ADR-0030)
 
   // Switched on again by ADR-0037 (ADR-0026 had hidden it for the first alpha). The item is disabled when the
   // Velopack library is missing (development builds, packages built without --velopack).
