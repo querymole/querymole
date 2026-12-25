@@ -51,14 +51,22 @@ jobs:
       # the same toolchain as the release job (release.yml)
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64    # ADR-0060: MINGW64 lost libmariadbclient in late 2026
           release: false
           update: false
           path-type: inherit
           install: >-
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 mingw-w64-x86_64-libxml2 mingw-w64-x86_64-pcre
-            mingw-w64-x86_64-libmariadbclient mingw-w64-x86_64-libssh
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-libxml2 mingw-w64-ucrt-x86_64-libmariadbclient mingw-w64-ucrt-x86_64-libssh
+      # PCRE1 is no longer packaged by MSYS2 (ADR-0060); the source tarball is cached, the build takes seconds
+      - name: Cache the PCRE source
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/pcre/pcre-8.45.tar.bz2
+          key: pcre-8.45
+      - name: Build PCRE 8.45
+        run: tools/windows/build-pcre.sh
       - name: Cache Lazarus
         id: lazarus
         uses: actions/cache@v5

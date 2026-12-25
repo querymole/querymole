@@ -16,7 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MINGW="${MINGW_BIN:-/c/msys64/mingw64/bin}"
+MINGW="${MINGW_BIN:-/c/msys64/ucrt64/bin}"   # MSYS2 UCRT64 (ADR-0060)
+ENVDIR="/$(basename "$(dirname "$MINGW")")"   # /ucrt64, the environment's prefix as pacman names its files
 export PATH="$MINGW:/c/msys64/usr/bin:$ROOT/backend/build:$PATH"
 
 do_build=1 do_velopack=0
@@ -75,20 +76,28 @@ cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$APP/"
 mkdir -p "$APP/licenses/msys2" "$APP/licenses/lazarus"
 {
   echo "Runtime libraries shipped next to querymole.exe, taken from MSYS2 mingw-w64 packages (the backend DLLs"
-  echo "libmysql*.dll are built from this repository). Licence expressions are the packages' own; the"
-  echo "licence texts that the packages carry are in licenses/msys2/. See docs/licenses.md for the review."
+  echo "libmysql*.dll are built from this repository, libpcre by tools/windows/build-pcre.sh). Licence expressions"
+  echo "are the packages' own; the licence texts that the packages carry are in licenses/msys2/. See"
+  echo "docs/licenses.md for the review."
   echo
   for f in "$APP"/*.dll; do
     n=$(basename "$f")
     case "$n" in libmysql*) echo "$n | this project (GPL-2.0-or-later / LGPL-2.1-or-later parts, see NOTICE)"; continue ;; esac
-    pkg=$(pacman -Qoq "/mingw64/bin/$n" 2>/dev/null || true)
+    case "$n" in libpcre*)
+      # MSYS2 no longer packages PCRE1 (ADR-0060)
+      echo "$n | PCRE $(pkg-config --modversion libpcre), built from the pcre.org release by tools/windows/build-pcre.sh | BSD-3-Clause"
+      mkdir -p "$APP/licenses/pcre"
+      cp "$ENVDIR/share/licenses/pcre/LICENCE" "$APP/licenses/pcre/" 2>/dev/null || cp "/c/msys64$ENVDIR/share/licenses/pcre/LICENCE" "$APP/licenses/pcre/"
+      continue ;;
+    esac
+    pkg=$(pacman -Qoq "$ENVDIR/bin/$n" 2>/dev/null || true)
     if [ -z "$pkg" ]; then echo "$n | unknown package"; continue; fi
     info=$(pacman -Qi "$pkg")
     ver=$(echo "$info" | awk -F': ' '/^Version/ {print $2}')
     lic=$(echo "$info" | awk -F': ' '/^Licenses/ {print $2}')
     echo "$n | $pkg $ver | $lic"
-    { pacman -Ql "$pkg" | awk '{print $2}' | grep "^/mingw64/share/licenses/.*[^/]$" || true; } | while read -r lf; do
-      d="$APP/licenses/msys2/${pkg#mingw-w64-x86_64-}"
+    { pacman -Ql "$pkg" | awk '{print $2}' | grep "^$ENVDIR/share/licenses/.*[^/]$" || true; } | while read -r lf; do
+      d="$APP/licenses/msys2/${pkg#mingw-w64-*x86_64-}"
       mkdir -p "$d"
       cp "/c/msys64$lf" "$d/" 2>/dev/null || true
     done

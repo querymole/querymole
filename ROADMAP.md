@@ -74,11 +74,17 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 - On a Mac: install the `.dmg`, then the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel.
 - Released as a preview with rc.1 or 1.0.0 if it works by then, otherwise with a later release.
 
+**Windows build on MSYS2 UCRT64** (ADR-0060, 2026-12-25): MINGW64 lost libmariadbclient and MSYS2 dropped PCRE1, so
+the release and test workflows failed from 2026-12-23. Scripts and workflows switched; the development machine needs
+the UCRT64 packages and `tools/windows/build-pcre.sh` once. Blocks rc.1 until the Windows jobs pass.
+
 **1.0.0-rc.1 and 1.0.0**
 - No open fault that blocks the release; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.
 - `README.md` without the beta warning.
 
 **After 1.0.0 (minor releases)**
+- The backend on PCRE2 instead of PCRE1 (ADR-0060): MSYS2 no longer packages PCRE1 and Homebrew has deprecated it;
+  removes `tools/windows/build-pcre.sh`.
 - A memory guard for large result sets: pause and ask before the machine runs out of memory (ADR-0057, proposed).
 - Other MySQL-protocol servers, Manticore first (ADR-0054). Server knowledge (detection, capabilities, splitting,
   highlighting rules, catalog queries) from libdbspec instead of tables of our own (ADR-0058, proposed; developed on a

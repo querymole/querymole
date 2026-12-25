@@ -40,9 +40,10 @@ If you need a different generated result, change the generator, not its output.
 ## Toolchain (Windows, as set up on the development machine)
 
 - Lazarus 4.8 / FPC 3.2.2 in `C:\lazarus` (`lazbuild.exe`, `fpc\3.2.2\bin\x86_64-win64\fpc.exe`).
-- MSYS2 in `C:\msys64` with the mingw64 toolchain (gcc, cmake, ninja, glib2,
-  libxml2, pcre, libmariadbclient, libssh). The DLLs it provides must be on `PATH` when
-  running anything that loads `libmysqlx.dll`.
+- MSYS2 in `C:\msys64` with the UCRT64 toolchain (ADR-0060; `mingw-w64-ucrt-x86_64-` gcc, cmake, ninja, pkgconf,
+  glib2, libxml2, libmariadbclient, libssh), and PCRE 8.45 built into it once by `tools/windows/build-pcre.sh` (MSYS2
+  no longer packages PCRE1). Work in the UCRT64 shell. The DLLs it provides must be on `PATH` when running anything
+  that loads `libmysqlx.dll`.
 - Podman (with a `docker.bat` shim) for the test servers.
 - Python 3 for the tools.
 
@@ -102,7 +103,7 @@ tools/package-macos.sh [--no-build]              # macOS preview .dmg in dist/, 
 git tag v$(cat VERSION) && git push origin v$(cat VERSION)   # release: GitHub Actions builds Windows + Linux and
                                                  #   publishes them (.github/workflows/release.yml, ADR-0040)
 
-# backend (needs C:\msys64\mingw64\bin on PATH)
+# backend (needs C:\msys64\ucrt64\bin on PATH)
 cmake -S backend -B backend/build -G Ninja && cmake --build backend/build
 
 # regenerate the Pascal interface / shims, then verify struct layout against C
@@ -113,7 +114,7 @@ python tools/check_bindings.py
 # tests: build, then run against a server (QBR_TEST_PORT etc., see tests/README.md)
 fpc -Fubindings -Fuapp/compat -Fuapp/src -FUtests/lib -FEtests/bin \
   -Fu/c/lazarus/fpc/3.2.2/units/x86_64-win64/fcl-fpcunit tests/qbr_tests.lpr
-QBR_TEST_PORT=33306 tests/bin/qbr_tests.exe --all --format=plain   # backend/build and mingw64/bin on PATH
+QBR_TEST_PORT=33306 tests/bin/qbr_tests.exe --all --format=plain   # backend/build and ucrt64/bin on PATH
 pwsh tests/run-matrix.ps1                # all supported servers in throw-away containers
 tests/ci.sh [--only mysql:8.4]           # on a Linux host with podman: what the test workflow runs (ADR-0046):
                                          #   builds in tests/ci/Containerfile, then the server matrix

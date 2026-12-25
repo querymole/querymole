@@ -9,12 +9,12 @@ override with `QBR_TEST_HOST`, `QBR_TEST_PORT`, `QBR_TEST_USER`, `QBR_TEST_PASSW
 podman run -d --name qbr-mysql8 -p 33306:3306 -e MYSQL_ROOT_PASSWORD=<pwd> mysql:8.4
 ```
 
-Build and run (Windows, MSYS2 mingw64 + Lazarus/FPC 3.2.2):
+Build and run (Windows, MSYS2 UCRT64 + Lazarus/FPC 3.2.2; PCRE from tools/windows/build-pcre.sh):
 
 ```
 cmake -S backend -B backend/build -G Ninja && cmake --build backend/build
 fpc -Fubindings -Fuapp/compat -Fuapp/src -FUtests/lib -FEtests/bin -Fu<fpc>/units/x86_64-win64/fcl-fpcunit tests/qbr_tests.lpr
-# backend/build and mingw64/bin must be on PATH so the DLLs are found
+# backend/build and ucrt64/bin must be on PATH so the DLLs are found
 tests/bin/qbr_tests.exe --all --format=plain
 ```
 
@@ -37,7 +37,7 @@ The SSH tunnel tests (`test_ssh_tunnel.pas`, ADR-0048) need an OpenSSH server th
 its keys: `QBR_TEST_SSH_PORT` and `QBR_TEST_SSH_DIR` (with `id_ed25519`, `id_ed25519_pass` (passphrase `qbr-pass`)
 and their `.pub` files; user `qbr`, password `qbr-test`). `tests/run-matrix.sh` builds `tests/ci/sshd`, makes the keys
 and starts it on the host network (port 24022); without these variables the tests are reported as ignored, and the
-matrix table says how many were. On Windows the SSH tests need `mingw-w64-x86_64-libssh` from MSYS2 and are not run
+matrix table says how many were. On Windows the SSH tests need `mingw-w64-ucrt-x86_64-libssh` from MSYS2 and are not run
 by `run-matrix.ps1` yet.
 
 The export tests (`test_export.pas`, ADR-0049) also time a large export (200,000 rows; `QBR_EXPORT_ROWS` sets

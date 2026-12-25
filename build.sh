@@ -7,7 +7,7 @@
 #   ./build.sh --runtime    also refresh app/bin (XML, doc, fonts, locale) and the compiled resources
 #   ./build.sh --run [args] start the application afterwards (arguments are passed on)
 #
-# Windows needs Lazarus in C:\lazarus and MSYS2 mingw64 in C:\msys64; Linux needs the
+# Windows needs Lazarus in C:\lazarus and MSYS2 UCRT64 in C:\msys64 (ADR-0060); Linux needs the
 # "freepascal" container from tools/distrobox-setup.sh (see AGENTS.md); macOS needs Homebrew and Lazarus
 # (tools/macos-setup.sh, docs/macos-setup.md). The widgetset can be chosen with QBR_WIDGETSET (Linux:
 # qt6|qt5, default qt6 (ADR-0044; GTK2 was removed after 0.1.0-alpha.9); macOS: default cocoa); QBR_BACKEND_BUILD names another
@@ -27,7 +27,7 @@ PYTHON=python
 
 if [ "$windows" = 1 ]; then
   LAZARUS="${LAZARUS_DIR:-/c/lazarus}"
-  MINGW="${MINGW_BIN:-/c/msys64/mingw64/bin}"
+  MINGW="${MINGW_BIN:-/c/msys64/ucrt64/bin}"
   BACKEND_BUILD="$ROOT/backend/build"
   EXE=querymole.exe
   export PATH="$MINGW:$BACKEND_BUILD:$LAZARUS:$PATH"

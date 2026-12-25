@@ -6,7 +6,7 @@
   Usage:  pwsh tests/run-matrix.ps1 [-Only mysql:8.4,mariadb:11] [-Keep]
 
   Prerequisites: backend built (backend/build), tests built (tests/bin/qbr_tests.exe),
-  MSYS2 mingw64 at C:\msys64 for the runtime DLLs.
+  MSYS2 UCRT64 at C:\msys64 for the runtime DLLs.
 #>
 param(
   [string[]]$Only,
@@ -32,7 +32,7 @@ $matrix = @(
 )
 if ($Only) { $matrix = $matrix | Where-Object { $Only -contains $_.Image } }
 
-$env:PATH = "C:\msys64\mingw64\bin;" + (Join-Path $root 'backend\build') + ";" + $env:PATH
+$env:PATH = "C:\msys64\ucrt64\bin;" + (Join-Path $root 'backend\build') + ";" + $env:PATH
 $results = @()
 $port = 34000
 

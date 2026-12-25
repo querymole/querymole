@@ -4,7 +4,7 @@
 C structs: compiles a C and a Pascal program that print sizeof and offsetof of
 every struct field and compares the output.
 
-Needs gcc and pkg-config (MSYS2 mingw64 on Windows) and fpc on PATH, or at the
+Needs gcc and pkg-config (MSYS2 UCRT64 on Windows) and fpc on PATH, or at the
 default Windows locations below.
 """
 import os
@@ -16,7 +16,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACKEND = os.path.join(ROOT, "backend")
 WINDOWS = sys.platform == "win32"
-MSYS_BIN = r"C:\msys64\mingw64\bin"
+MSYS_BIN = r"C:\msys64\ucrt64\bin"
 FPC = shutil.which("fpc") or r"C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe"
 EXE = ".exe" if WINDOWS else ""
 # the Linux linker resolves the libraries the units import when the layout program is linked
