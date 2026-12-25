@@ -219,12 +219,13 @@ jobs:
       - name: Build and package
         run: tools/package-macos.sh
 
-      # the bundle starts on a machine without the build folders and loads nothing from Homebrew
+      # the bundle starts on a machine without the build folders and loads nothing from Homebrew (the system's perl:
+      # Homebrew's would put its own libraries into the list)
       - name: Start the bundled program
         run: |
           data="$(mktemp -d)"
           export DYLD_PRINT_LIBRARIES=1
-          perl -e 'alarm 120; exec @ARGV' dist/QueryMole.app/Contents/MacOS/querymole -datadir "$data" \
+          /usr/bin/perl -e 'alarm 120; exec @ARGV' dist/QueryMole.app/Contents/MacOS/querymole -datadir "$data" \
             --shot-connect dist/macos-connect.png 2> dist/macos-libraries.txt
           test -s dist/macos-connect.png
           if grep -E '/opt/homebrew|/usr/local|backend/build' dist/macos-libraries.txt; then

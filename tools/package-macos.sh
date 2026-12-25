@@ -114,7 +114,10 @@ cat > "$APP/Contents/Info.plist" <<EOF
 EOF
 
 echo "== libraries (macdeployqt)"
-extra=()
+# The program links only Qt6Pas, which macdeployqt neither copies (it is no Qt framework) nor looks into: copy it
+# first and name it, so that the Qt frameworks behind it are deployed as well.
+ditto "$QT6PAS/src/Qt6Pas.framework" "$APP/Contents/Frameworks/Qt6Pas.framework"
+extra=("-executable=$APP/Contents/Frameworks/Qt6Pas.framework/Versions/6/Qt6Pas")
 for p in "$APP"/Contents/Frameworks/mariadb/plugin/*.so; do extra+=("-executable=$p"); done
 "$MACDEPLOYQT" "$APP" -always-overwrite "${extra[@]}" \
   -libpath="$BACKEND" -libpath="$QT6PAS/src" -libpath="$BREW/lib"
@@ -134,12 +137,24 @@ otool -l "$EXE" | grep -q '@executable_path/../Frameworks' || install_name_tool 
 ls "$APP"/Contents/Frameworks/libcrypto.*.dylib >/dev/null 2>&1 \
   || { echo "libcrypto is not in the bundle (libssh/Connector/C should have brought it)" >&2; exit 1; }
 
-echo "== check: nothing refers to Homebrew or the build folders"
+echo "== check: nothing refers to Homebrew or the build folders, every library is in the bundle"
 bad=0
 while IFS= read -r f; do
   file -b "$f" | grep -q Mach-O || continue
   refs="$( { otool -L "$f" | tail -n +2 | awk '{print $1}'; otool -l "$f" | awk '/cmd LC_RPATH/{getline; getline; print $2}'; } \
     | grep -E "^($BREW|/usr/local|$ROOT|/Users/)" || true)"
+  # names relative to the bundle must exist in it (dyld resolves @rpath through the program's run path, which is
+  # Contents/Frameworks); a library's own name (its install name) is skipped
+  for n in $(otool -L "$f" | tail -n +2 | awk '{print $1}'); do
+    case "$n" in
+      @rpath/*) t="$APP/Contents/Frameworks/${n#@rpath/}" ;;
+      @executable_path/*) t="$APP/Contents/MacOS/${n#@executable_path/}" ;;
+      @loader_path/*) t="$(dirname "$f")/${n#@loader_path/}" ;;
+      *) continue ;;
+    esac
+    [ "$(basename "$n")" = "$(basename "$f")" ] && continue
+    [ -e "$t" ] || refs="$refs${refs:+$'\n'}$n (missing)"
+  done
   if [ -n "$refs" ]; then
     echo "${f#$APP/}:"; echo "$refs" | sed 's/^/  /'
     bad=1
