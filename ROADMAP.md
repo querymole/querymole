@@ -67,19 +67,20 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 - The update from 0.1.0-alpha.9 to 1.0.0-beta.1 on both platforms (the alpha.9 program has to find it).
 - Faults found: fixed on `master` and in the next beta or candidate.
 
-**macOS preview next to 1.0.0** (ADR-0059, branch `macos-preview`; does not hold up 1.0.0)
-- ~~`tools/package-macos.sh` and the `macos` job of the release workflow~~: built on GitHub on 2026-12-25 (fifth
-  manual run of the branch); the bundle starts on the runner and shows the connect dialog completely, every library
-  from the bundle (40.8 MB `.dmg`). Merge after the first test on a Mac.
-- On a Mac: install the `.dmg`, then the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel.
-- Released as a preview with rc.1 or 1.0.0 if it works by then, otherwise with a later release.
+**macOS preview next to 1.0.0** (ADR-0059; does not hold up 1.0.0): ~~package script and release job~~ (built on GitHub
+2026-12-25), ~~tried on a Mac~~ (owner, 2026-12-25), merged; released as a preview from 1.0.0-rc.1.
 
 **Windows build on MSYS2 UCRT64** (ADR-0060, 2026-12-25): MINGW64 lost libmariadbclient and MSYS2 dropped PCRE1, so
-the release and test workflows failed from 2026-12-23. Scripts and workflows switched; the development machine needs
-the UCRT64 packages and `tools/windows/build-pcre.sh` once. The Windows jobs pass again (2026-12-25); the program built
-this way is still to be tried on Windows (connect, SSH tunnel, an update from beta.3).
+the release and test workflows failed from 2026-12-23. ~~Scripts and workflows switched~~, ~~tried on Windows~~ (owner,
+2026-12-25). The development machine needs the UCRT64 packages and `tools/windows/build-pcre.sh` once.
 
-**1.0.0-rc.1 and 1.0.0**
+**1.0.0-rc.1** (prepared 2026-12-25): the fixes since beta.3 (connect with a missing default schema, New Instance
+Connection, SSH Tunnel dialog layout, Type/Port alignment), the macOS preview, the UCRT64 build and the move to
+`querymole/querymole`. Notes `docs/release-notes/1.0.0-rc.1.md` (the never released beta.4 draft became them);
+`VERSION` is `1.0.0-rc.1`. Left: tag and release workflow; then the update from beta.3 on Windows and Linux (it goes
+through GitHub's forwarding of the old repository address).
+
+**1.0.0**
 - No open fault that blocks the release; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.
 - `README.md` without the beta warning.
 
