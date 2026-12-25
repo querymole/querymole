@@ -145,7 +145,8 @@ begin
   end;
 end;
 
-// the original's second attempt without the default schema stays for a schema that does not exist
+// a schema that does not exist leaves the connection without a default schema (the original's second attempt; since
+// 2026-12-25 the schema is selected after connecting, so the refused login with TLS cannot end as 2006)
 procedure TConnectTest.TestMissingSchemaStillConnects;
 var
   Conn: MYX_USER_CONNECTION;
@@ -170,8 +171,8 @@ begin
   end;
 end;
 
-// A host that never answers costs one connect timeout, not two: the second attempt only follows schema errors
-// (2026-11-21; before, every failed connect was tried twice). 192.0.2.1 is TEST-NET-1, never routed.
+// A host that never answers costs one connect timeout, not two (2026-11-21; before, every failed connect was tried
+// twice; since 2026-12-25 there is only one attempt). 192.0.2.1 is TEST-NET-1, never routed.
 procedure TConnectTest.TestUnreachableHostWaitsOnce;
 var
   Conn: MYX_USER_CONNECTION;
