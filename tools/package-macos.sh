@@ -128,8 +128,14 @@ EXE="$APP/Contents/MacOS/querymole"
 while IFS= read -r f; do
   file -b "$f" | grep -q Mach-O || continue
   for r in $(otool -l "$f" | awk '/cmd LC_RPATH/{getline; getline; print $2}'); do
-    case "$r" in @executable_path/*|@loader_path/*) ;; *) install_name_tool -delete_rpath "$r" "$f" ;; esac
+    case "$r" in @executable_path/*|@loader_path/*) ;; *) install_name_tool -delete_rpath "$r" "$f" 2>/dev/null ;; esac
   done
+  # macdeployqt keeps the install name of some copies (Qt's frameworks, brotli) at their Homebrew path: harmless for
+  # loading, but it names a place outside the bundle; give every library in Frameworks its bundle-relative name
+  id="$(otool -D "$f" | tail -n +2)"
+  case "$f" in
+    "$APP/Contents/Frameworks/"*) [ -n "$id" ] && install_name_tool -id "@rpath/${f#$APP/Contents/Frameworks/}" "$f" 2>/dev/null ;;
+  esac
 done < <(find "$APP/Contents" -type f)
 otool -l "$EXE" | grep -q '@executable_path/../Frameworks' || install_name_tool -add_rpath @executable_path/../Frameworks "$EXE"
 
