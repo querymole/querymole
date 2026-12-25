@@ -194,6 +194,11 @@ The release workflow then starts the bundled program once (`--shot-connect`, wit
 if a library came from outside the bundle; the screenshot and the library list are kept as workflow artifacts. A
 manual run of the workflow on a branch builds all three platforms and publishes nothing.
 
-Not checked yet (first runs on GitHub, then on a Mac): whether macdeployqt resolves the `@rpath` names of the backend
-and Qt6Pas with the given `-libpath`s, the name of Connector/C's plugin folder in Homebrew, the main window, menus,
-HiDPI, a connection, the SSH tunnel.
+First built on GitHub on 2026-12-25. What the runs taught: macdeployqt neither copies Qt6Pas (no Qt framework) nor
+looks into it, so without naming it (`-executable=`) the Qt frameworks behind it were missing and the program aborted
+at start; it leaves the install names of some copies at their Homebrew paths (the script renames them); Homebrew's
+`perl` loads its own libraries, so the start test uses `/usr/bin/perl`. The connect dialog drawn on the runner is
+complete (Fusion style, nothing cut off).
+
+Not checked yet (on a Mac): the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel, opening the
+`.dmg` after a download (quarantine).

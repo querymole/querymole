@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # ADR-0059 — macOS preview with Qt6, next to 1.0.0
 
-- Status: Proposed (package script and release job written; not yet built on GitHub or tried on a Mac)
+- Status: Proposed (built by the release workflow and started on the runner, 2026-12-25; not yet tried on a Mac)
 - Date: 2026-12-25
 - Deciders: Harald Lapp (project owner)
 - Supersedes: ADR-0039

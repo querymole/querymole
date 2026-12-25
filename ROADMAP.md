@@ -68,8 +68,9 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 - Faults found: fixed on `master` and in the next beta or candidate.
 
 **macOS preview next to 1.0.0** (ADR-0059, branch `macos-preview`; does not hold up 1.0.0)
-- `tools/package-macos.sh` and the `macos` job of the release workflow: first run on GitHub (manual run of the
-  workflow on the branch), fix what fails, then merge.
+- ~~`tools/package-macos.sh` and the `macos` job of the release workflow~~: built on GitHub on 2026-12-25 (fifth
+  manual run of the branch); the bundle starts on the runner and shows the connect dialog completely, every library
+  from the bundle (40.8 MB `.dmg`). Merge after the first test on a Mac.
 - On a Mac: install the `.dmg`, then the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel.
 - Released as a preview with rc.1 or 1.0.0 if it works by then, otherwise with a later release.
 
