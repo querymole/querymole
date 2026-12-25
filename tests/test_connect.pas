@@ -151,6 +151,7 @@ var
   Conn: MYX_USER_CONNECTION;
   User, Pwd, Host, Schema: AnsiString;
   My: PMYSQL;
+  R: Integer;
 begin
   User := Env('QBR_TEST_USER', 'root');
   Pwd := Env('QBR_TEST_PASSWORD', 'qbr-test');
@@ -160,8 +161,10 @@ begin
   Conn.schema := PAnsiChar(Schema);
   My := myx_mysql_init;
   try
-    AssertEquals('connect without the missing schema (' + myx_mysql_error(My) + ')', 0,
-      myx_connect_to_instance(@Conn, My));
+    // the result first: the message is built before AssertEquals runs, and would show the error of no attempt yet
+    R := myx_connect_to_instance(@Conn, My);
+    AssertEquals('connect without the missing schema (' + IntToStr(myx_mysql_errno(My)) + ' ' +
+      myx_mysql_error(My) + ')', 0, R);
   finally
     myx_mysql_close(My);
   end;
