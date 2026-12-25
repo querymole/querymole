@@ -68,7 +68,7 @@ Related.
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
 | [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
 | [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Proposed (built on GitHub; not yet tried on a Mac) |
-| [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Proposed (first runs on GitHub pending) |
+| [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Proposed (workflows pass; development machine not switched) |
 
 ## Numbering
 

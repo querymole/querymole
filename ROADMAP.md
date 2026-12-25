@@ -76,7 +76,8 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 
 **Windows build on MSYS2 UCRT64** (ADR-0060, 2026-12-25): MINGW64 lost libmariadbclient and MSYS2 dropped PCRE1, so
 the release and test workflows failed from 2026-12-23. Scripts and workflows switched; the development machine needs
-the UCRT64 packages and `tools/windows/build-pcre.sh` once. Blocks rc.1 until the Windows jobs pass.
+the UCRT64 packages and `tools/windows/build-pcre.sh` once. The Windows jobs pass again (2026-12-25); the program built
+this way is still to be tried on Windows (connect, SSH tunnel, an update from beta.3).
 
 **1.0.0-rc.1 and 1.0.0**
 - No open fault that blocks the release; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.

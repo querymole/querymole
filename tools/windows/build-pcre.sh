@@ -43,4 +43,4 @@ cmake -S "$CACHE/src" -B "$CACHE/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCM
 cmake --build "$CACHE/build" >/dev/null
 cmake --install "$CACHE/build" >/dev/null
 install -Dm644 "$CACHE/src/LICENCE" "$PREFIX/share/licenses/pcre/LICENCE"
-echo "PCRE $(pkg-config --modversion libpcre) installed in $PREFIX: $(ls "$PREFIX"/bin/libpcre*.dll | xargs -n1 basename | tr '\n' ' ')"
+echo "PCRE $(pkg-config --modversion libpcre) installed in $PREFIX: $(cd "$PREFIX/bin" && ls libpcre.dll libpcreposix.dll | tr "\n" " ")"

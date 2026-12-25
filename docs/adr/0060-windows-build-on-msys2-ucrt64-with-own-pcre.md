@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # ADR-0060 — Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project
 
-- Status: Proposed (scripts and workflows switched; first runs on GitHub pending; the development machine not switched)
+- Status: Proposed (release and test workflows pass on GitHub since 2026-12-25, the package starts with a minimal PATH;
+  the development machine not switched)
 - Date: 2026-12-25
 - Deciders: Harald Lapp (project owner)
 

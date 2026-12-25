@@ -83,7 +83,7 @@ mkdir -p "$APP/licenses/msys2" "$APP/licenses/lazarus"
   for f in "$APP"/*.dll; do
     n=$(basename "$f")
     case "$n" in libmysql*) echo "$n | this project (GPL-2.0-or-later / LGPL-2.1-or-later parts, see NOTICE)"; continue ;; esac
-    case "$n" in libpcre*)
+    case "$n" in libpcre.dll|libpcreposix.dll)
       # MSYS2 no longer packages PCRE1 (ADR-0060)
       echo "$n | PCRE $(pkg-config --modversion libpcre), built from the pcre.org release by tools/windows/build-pcre.sh | BSD-3-Clause"
       mkdir -p "$APP/licenses/pcre"
