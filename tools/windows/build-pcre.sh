@@ -31,7 +31,10 @@ echo "$SHA256  $TARBALL" | sha256sum -c --quiet - || { rm -f "$TARBALL"; echo "c
 rm -rf "$CACHE/src" "$CACHE/build"
 mkdir -p "$CACHE/src"
 tar -xjf "$TARBALL" -C "$CACHE/src" --strip-components=1
-# CMAKE_POLICY_VERSION_MINIMUM: the 2.8.5 that PCRE's CMakeLists asks for is refused by CMake 4
+# CMake 4 refuses what PCRE's CMakeLists of 2021 asks for: the old behaviour of CMP0026 (LOCATION, used only for the
+# test programs and the character table rebuild, both off here), and a minimum version of 2.8.5
+# (CMAKE_POLICY_VERSION_MINIMUM below)
+sed -i '/^CMAKE_POLICY(SET CMP0026 OLD)/d' "$CACHE/src/CMakeLists.txt"
 cmake -S "$CACHE/src" -B "$CACHE/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED_LIBS=ON \
   -DPCRE_SUPPORT_UTF=ON -DPCRE_SUPPORT_UNICODE_PROPERTIES=ON \
