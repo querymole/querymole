@@ -753,7 +753,7 @@ implementation
 {$R ../forms/QueryBrowser.lfm}
 
 uses
-  ApplicationDataModule, Math, PNGTools, CommonFuncs,
+  ApplicationDataModule, Math, PNGTools, CommonFuncs, AppPaths,
   TntSysUtils, UCEEditorKeyCommands, SynEditKeyCmds;
 
 const
@@ -4584,7 +4584,7 @@ begin
   if Pos('http://', url) = 1 then
     HelpWebBrowser.Navigate(url)
   else
-    HelpWebBrowser.Navigate('file://' + ExtractFilePath(Application.ExeName) + ('doc' + PathDelim) + url);
+    HelpWebBrowser.Navigate('file://' + RuntimeDir + ('doc' + PathDelim) + url);   // Port: AppPaths (ADR-0059)
 
   CurrentPerspective := apHelp;
 end;

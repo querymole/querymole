@@ -67,6 +67,12 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 - The update from 0.1.0-alpha.9 to 1.0.0-beta.1 on both platforms (the alpha.9 program has to find it).
 - Faults found: fixed on `master` and in the next beta or candidate.
 
+**macOS preview next to 1.0.0** (ADR-0059, branch `macos-preview`; does not hold up 1.0.0)
+- `tools/package-macos.sh` and the `macos` job of the release workflow: first run on GitHub (manual run of the
+  workflow on the branch), fix what fails, then merge.
+- On a Mac: install the `.dmg`, then the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel.
+- Released as a preview with rc.1 or 1.0.0 if it works by then, otherwise with a later release.
+
 **1.0.0-rc.1 and 1.0.0**
 - No open fault that blocks the release; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.
 - `README.md` without the beta warning.
@@ -78,14 +84,15 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
   branch, merged after 1.0.0; what is asked of libdbspec: `docs/libdbspec-requests.md`).
 - The modern icon set (branch `design/modern-icons`; its ADR needs a free number before it is merged, master uses
   0053 to 0055).
-- macOS (ADR-0039), PostgreSQL and others behind the driver seam (ADR-0010).
+- macOS as a supported platform after the preview (ADR-0059: notarisation, updates, Intel); PostgreSQL and others
+  behind the driver seam (ADR-0010).
 
 ## Next
 
 The port is complete (connect dialog, main window, editor, dialogs, packaging for Windows and Linux; ADR-0047), so
 the old step list is gone; the git history has it. What comes next is "Road to 1.0.0" above. State of the platforms:
 Linux builds with Qt6 and ships as a self-updating AppImage (ADR-0027, 0037, 0044; `docs/linux-port.md`), Windows as
-an installer (ADR-0014); macOS is deferred (ADR-0039; `docs/macos-setup.md`).
+an installer (ADR-0014); macOS is a preview with Qt6 (ADR-0059; `docs/macos-setup.md`).
 
 ## Backlog and ideas
 

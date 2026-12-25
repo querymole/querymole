@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Builds the release packages and publishes them as one GitHub release (ADR-0040).
 #
-#   push of a tag v<VERSION>   build Windows and Linux, then publish both into the release of that tag
+#   push of a tag v<VERSION>   build Windows and Linux, then publish both into the release of that tag; the macOS
+#                              preview (ADR-0059) is added to the release afterwards and never holds it up
 #   manual run (Actions tab)   build only; the packages are kept as workflow artifacts, nothing is published
 #
 # Windows: tools/package.sh --velopack -> portable zip, QueryMole-win-Setup.exe and the update feed (channel win).
 # Linux:   tools/package-appimage.sh --velopack -> AppImage, the self-updating AppImage and the feed (channel linux).
+# macOS:   tools/package-macos.sh -> QueryMole-<version>-macos-arm64.dmg (preview, no updates, ADR-0059).
 # The tag must match the VERSION file; release notes come from docs/release-notes/<VERSION>.md if it exists.
 name: release
 
@@ -27,6 +29,9 @@ env:
   DOTNET_ROLL_FORWARD: Major
   LAZARUS_INSTALLER: https://downloads.sourceforge.net/project/lazarus/Lazarus%20Windows%2064%20bits/Lazarus%204.8/lazarus-4.8-fpc-3.2.2-win64.exe
   APPIMAGETOOL: https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+  LAZARUS_MACOS: https://downloads.sourceforge.net/project/lazarus/Lazarus%20macOS%20aarch64/Lazarus%204.8
+  LAZARUS_MACOS_ZIP: lazarus-darwin-aarch64-4.8.zip
+  FPC_MACOS_DMG: fpc-3.2.4rc1a.intelarm64-macosx.dmg
 
 jobs:
   windows:
@@ -164,6 +169,76 @@ jobs:
             dist/Releases-linux/
             dist/QueryMole-*-x86_64.AppImage
 
+  # ADR-0059: a preview; a failure here leaves the Windows and Linux release alone
+  macos:
+    runs-on: macos-15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the tag against VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(tr -d '[:space:]' < VERSION)" = "${GITHUB_REF_NAME}"
+
+      - name: Install the Homebrew packages
+        run: brew install cmake ninja pkgconf glib libxml2 pcre mariadb-connector-c libssh mingw-w64 qtbase
+
+      - name: Cache the Lazarus downloads
+        id: lazarus
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/lazarus-macos
+          key: lazarus-4.8-fpc-3.2.4rc1a-macos-aarch64
+      - name: Download Lazarus 4.8 and FPC
+        if: steps.lazarus.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools/cache/lazarus-macos
+          curl -fsSL -A Wget -o "tools/cache/lazarus-macos/$FPC_MACOS_DMG" "$LAZARUS_MACOS/$FPC_MACOS_DMG"
+          curl -fsSL -A Wget -o "tools/cache/lazarus-macos/$LAZARUS_MACOS_ZIP" "$LAZARUS_MACOS/$LAZARUS_MACOS_ZIP"
+      # the FPC package installs to /usr/local; Lazarus is a self-contained folder (docs/macos-setup.md)
+      - name: Install Lazarus 4.8 to /Applications/Lazarus
+        run: |
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "tools/cache/lazarus-macos/$FPC_MACOS_DMG"
+          sudo installer -pkg "$(find "$mnt" -maxdepth 2 -name '*.pkg' | head -1)" -target /
+          hdiutil detach "$mnt"
+          ditto -x -k "tools/cache/lazarus-macos/$LAZARUS_MACOS_ZIP" "$RUNNER_TEMP/lazarus-zip"
+          sudo mv "$RUNNER_TEMP/lazarus-zip/lazarus" /Applications/Lazarus
+          sudo chown -R "$(id -u)" /Applications/Lazarus
+          xattr -cr /Applications/Lazarus
+          fpc -iTP -iTO
+
+      # libQt6Pas takes a while to build; it depends on the Lazarus binding sources and on Homebrew's Qt
+      - name: Cache the libQt6Pas build
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/qt6pas
+          key: qt6pas-macos-lazarus-4.8-qt-${{ runner.os }}-${{ hashFiles('tools/package-macos.sh') }}
+
+      - name: Build and package
+        run: tools/package-macos.sh
+
+      # the bundle starts on a machine without the build folders and loads nothing from Homebrew
+      - name: Start the bundled program
+        run: |
+          data="$(mktemp -d)"
+          export DYLD_PRINT_LIBRARIES=1
+          perl -e 'alarm 120; exec @ARGV' dist/QueryMole.app/Contents/MacOS/querymole -datadir "$data" \
+            --shot-connect dist/macos-connect.png 2> dist/macos-libraries.txt
+          test -s dist/macos-connect.png
+          if grep -E '/opt/homebrew|/usr/local|backend/build' dist/macos-libraries.txt; then
+            echo "loaded from outside the bundle (see above)"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: macos
+          if-no-files-found: warn
+          path: |
+            dist/QueryMole-*-macos-arm64.dmg
+            dist/macos-connect*.png
+            dist/macos-libraries.txt
+
   publish:
     if: startsWith(github.ref, 'refs/tags/')
     needs: [windows, linux]
@@ -206,3 +281,25 @@ jobs:
             SHA256SUMS --clobber
           notes="docs/release-notes/$version.md"
           if [ -f "$notes" ]; then gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"; fi
+
+  # the macOS preview joins the release that publish created, with its line in SHA256SUMS
+  publish-macos:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [publish, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos
+          path: out/macos
+      - name: Add the macOS preview to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls out/macos/QueryMole-*-macos-arm64.dmg >/dev/null
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir out
+          (cd out/macos && sha256sum QueryMole-*-macos-arm64.dmg) >> out/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" out/macos/QueryMole-*-macos-arm64.dmg out/SHA256SUMS --clobber

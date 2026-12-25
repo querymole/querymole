@@ -1,6 +1,6 @@
 # ADR-0039 — macOS is deferred until the widgetset decision of the Qt move
 
-- Status: Accepted
+- Status: Superseded by ADR-0059 (2026-12-25)
 - Date: 2026-11-17
 - Deciders: Harald Lapp (project owner)
 

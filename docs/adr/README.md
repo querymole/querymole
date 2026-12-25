@@ -47,7 +47,7 @@ Related.
 | [0036](0036-pascal-table-model-with-server-dialects.md) | Table editor: a Pascal table model with server dialects | Proposed (after parity) |
 | [0037](0037-updates-per-platform-appimage-on-linux.md) | Updates with Velopack: AppImage on Linux, Velopack's standard packages on Windows and macOS | Accepted (principle); Linux and Windows implemented and verified, macOS open |
 | [0038](0038-program-file-named-querymole.md) | The program file is named `querymole` | Accepted |
-| [0039](0039-macos-deferred-until-the-qt-decision.md) | macOS is deferred until the widgetset decision of the Qt move | Accepted |
+| [0039](0039-macos-deferred-until-the-qt-decision.md) | macOS is deferred until the widgetset decision of the Qt move | Superseded by ADR-0059 |
 | [0040](0040-releases-built-by-github-actions.md) | Releases are built and published by GitHub Actions | Accepted |
 | [0041](0041-version-include-generated-at-build-time.md) | The version include is generated at build time, not committed | Accepted |
 | [0042](0042-tls-preferred-without-a-second-attempt.md) | TLS "preferred" in one attempt, without certificate verification | Accepted |
@@ -67,6 +67,7 @@ Related.
 | [0056](0056-connection-character-set-utf8mb4.md) | The connection uses utf8mb4 | Accepted |
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
 | [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
+| [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Proposed (not yet built on GitHub or tried on a Mac) |
 
 ## Numbering
 

@@ -26,7 +26,7 @@ var
 implementation
 
 uses
-  SysUtils, DynLibs{$IFDEF LCLQT6}, qt6{$ENDIF};
+  SysUtils, DynLibs, AppPaths{$IFDEF LCLQT6}, qt6{$ENDIF};
 
 const
   TahomaFiles: array[0..1] of String = ('tahoma.ttf', 'tahomabd.ttf');
@@ -34,7 +34,7 @@ const
 function BundledFontDir: String;
 
 begin
-  Result := ExtractFilePath(ParamStr(0)) + 'fonts' + PathDelim;
+  Result := RuntimeDir + 'fonts' + PathDelim;
 end;
 
 // Qt's own font database (see AddBundledTahomaToQt); only possible once the QApplication exists.

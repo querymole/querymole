@@ -33,7 +33,7 @@ function BytesOf(const S: String): TBytesArray;
 implementation
 
 uses
-  dynlibs, ctypes;
+  dynlibs, ctypes{$IFDEF DARWIN}, AppPaths{$ENDIF};
 
 const
   {$IFDEF MSWINDOWS}
@@ -93,6 +93,16 @@ var
 begin
   if Lib <> NilHandle then
     Exit;
+  {$IFDEF DARWIN}
+  // the application bundle's copy first (ADR-0059): it is the one libssh and Connector/C loaded
+  if BundleFrameworksDir <> '' then
+  begin
+    Lib := LoadLibrary(BundleFrameworksDir + 'libcrypto.4.dylib');
+    if Lib = NilHandle then
+      Lib := LoadLibrary(BundleFrameworksDir + 'libcrypto.3.dylib');
+  end;
+  if Lib = NilHandle then
+  {$ENDIF}
   for I := Low(LibNames) to High(LibNames) do
   begin
     Lib := LoadLibrary(LibNames[I]);

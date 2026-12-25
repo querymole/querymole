@@ -9,7 +9,7 @@ program qbr;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF} // thread support on Unix; must come first
-  Interfaces, Classes, Forms, SysUtils, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, OptionsEditor, ExtCtrls, Controls,
+  Interfaces, Classes, Forms, SysUtils, AppPaths, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, OptionsEditor, ExtCtrls, Controls,
   TntClasses, TntStdCtrls, TntCheckLst, TntExtCtrls, TntForms, TntComCtrls, TntButtons, TntGrids,
   TntMenus, TntActnList, TntDialogs, TntRegistry, TntSysUtils, TntSystem, TntClipBrd,
   gnugettext, PNGImage, PNGTools, ResSelfTest, AuxFuncs, Options, MyxError, AuxApplicationFuncs,
@@ -159,7 +159,8 @@ begin
   MYXCommonOptionProvider := MYXCommonOptions;
 
   // Bind to our own text domains instead of the default one
-  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  ExeDir := RuntimeDir;   // Port: AppPaths (macOS bundle, ADR-0059)
+  {$IFDEF DARWIN}UseBundledClientPlugins;{$ENDIF}
   bindtextdomain('query-browser', ExeDir + 'locale');
   bindtextdomain('mysql-gui-common', ExeDir + 'locale');
   textdomain('query-browser');

@@ -190,7 +190,7 @@ var
 implementation
 
 uses
-  gnugettext, UserDataImport;
+  gnugettext, UserDataImport, AppPaths;
 
 {$IFDEF MSWINDOWS}
 const
@@ -758,7 +758,7 @@ begin
     AvailablePasswordStorageTypes := AvailablePasswordStorageTypes + #13#10'OS Specific';
   {$ENDIF}
 
-  XMLDir := ExtractFilePath(Application.ExeName) + ('XML' + PathDelim);
+  XMLDir := RuntimeDir + ('XML' + PathDelim);   // Port: AppPaths (macOS bundle, ADR-0059)
 
   //------------------------------------------------------------
   //Initialize Values
@@ -1076,7 +1076,7 @@ begin
 
   Langs := TTntStringList.Create;
   try
-    Langs.LoadFromFile(WideExtractFilePath(TntApplication.ExeName) + ('locale' + PathDelim + 'languages_list.txt'));
+    Langs.LoadFromFile(RuntimeDir + ('locale' + PathDelim + 'languages_list.txt'));
 
     for I := 0 to Langs.Count - 1 do
     begin
@@ -1088,7 +1088,7 @@ begin
       else
         ID := FApplicationID;
         
-      if WideFileExists(WideExtractFilePath(TntApplication.ExeName) + ('locale' + PathDelim) + LangId + (PathDelim + 'LC_MESSAGES' + PathDelim) + ID +
+      if WideFileExists(RuntimeDir + ('locale' + PathDelim) + LangId + (PathDelim + 'LC_MESSAGES' + PathDelim) + ID +
         '.mo') then
       begin
         LangNames := LangNames + LangName + #13#10;

@@ -184,7 +184,7 @@ var
 implementation
 
 uses
-  ApplicationDataModule, MyxError, PNGTools, UpdateCheck, DevTools{$IFNDEF MSWINDOWS}, AppFonts{$ENDIF};
+  ApplicationDataModule, MyxError, PNGTools, UpdateCheck, DevTools, AppPaths{$IFNDEF MSWINDOWS}, AppFonts{$ENDIF};
 
 {$R ../forms/Main.lfm}
 
@@ -959,7 +959,7 @@ begin
     if (CompareText(Screen.Fonts[I], 'Bitstream Vera Sans Mono') = 0) then
       FontsInstalled := True;
 
-  FontDir := ExtractFilePath(Application.ExeName) + ('fonts' + PathDelim);
+  FontDir := RuntimeDir + ('fonts' + PathDelim);   // Port: AppPaths (ADR-0059)
 
   if (not FontsInstalled) and (not (FileExists(FontDir + 'VeraMoBd.ttf'))) then
     raise EInOutError.Create(Format(_('The Bitstream Vera Sans Mono fonts cannot be found. Please download ' +

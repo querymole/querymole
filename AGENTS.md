@@ -76,13 +76,16 @@ the host. Work inside with `distrobox enter freepascal`.
   The screenshots of the developer modes work there, not on a Wayland desktop.
 - Programs using threads need `cthreads` as the first unit on Unix (`qbr.lpr` has it).
 
-## Toolchain (macOS, deferred)
+## Toolchain (macOS, preview)
 
-macOS is deferred (ADR-0039): no release and no layout work for now; changes need not be checked on a Mac.
-`tools/macos-setup.sh` installs the Homebrew packages (backend libraries, cmake/ninja, mingw-w64 for
+macOS is a preview with Qt6 (ADR-0059, supersedes ADR-0039): the release workflow builds an unsigned `.dmg` for
+Apple Silicon; faults on macOS do not block a release, and changes need not be checked on a Mac.
+`tools/macos-setup.sh` installs the Homebrew packages (backend libraries, Qt 6, cmake/ninja, mingw-w64 for
 `windres`) and checks for the Xcode command line tools and Lazarus 4.8 / FPC (installed by hand to
-`/Applications/Lazarus`). `./build.sh` builds with the Cocoa widgetset into `backend/build-macos`.
-No container: macOS programs need the macOS SDK on the host. State and checklist: `docs/macos-setup.md`.
+`/Applications/Lazarus`). `./build.sh` builds into `backend/build-macos` (Cocoa unless `QBR_WIDGETSET=qt6`);
+`tools/package-macos.sh` builds the Qt6 package. In a bundle the runtime files are in `Contents/Resources`: find
+them with `AppPaths.RuntimeDir`, not next to `ParamStr(0)`. No container: macOS programs need the macOS SDK on the
+host. State and checklist: `docs/macos-setup.md`.
 
 ## Everyday commands
 
@@ -95,6 +98,7 @@ tools/package-appimage.sh [--no-build]           # Linux AppImage in dist/, run 
 tools/package-appimage.sh --velopack             # plus the self-updating AppImage and feed in dist/Releases-linux (ADR-0037;
                                                  #   needs vpk in tools/cache/vpk, see the script header)
 QBR_FPC_IMAGE=qbr-fpc-f44 tools/package-appimage.sh   # the same without distrobox (plain container, used by CI)
+tools/package-macos.sh [--no-build]              # macOS preview .dmg in dist/, run on a Mac (ADR-0059)
 git tag v$(cat VERSION) && git push origin v$(cat VERSION)   # release: GitHub Actions builds Windows + Linux and
                                                  #   publishes them (.github/workflows/release.yml, ADR-0040)
 

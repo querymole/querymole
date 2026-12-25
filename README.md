@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>The classic MySQL Query Browser, revived for current MySQL and MariaDB.</b><br>
-  Windows · Linux · (macOS later)
+  Windows · Linux · macOS (preview)
 </p>
 
 <p align="center">
@@ -92,7 +92,20 @@ version are copied from `~/.mysqlgui/`. `QueryMole.AppImage` updates itself in p
 the version in its name has no updater. Keep it in a folder you can write to (for example `~/Applications`).
 
 </td></tr>
-<tr><td><b>macOS</b></td><td>Not yet. A first build runs but needs layout work; macOS follows with the move to Qt (ADR-0039, <a href="docs/macos-setup.md">docs/macos-setup.md</a>).</td></tr>
+<tr><td><b>macOS</b></td><td>
+
+A **preview** for Apple Silicon, macOS 15 or newer (ADR-0059): `QueryMole-<version>-macos-arm64.dmg`. Drag
+`QueryMole.app` to Applications. The package is not notarised, so macOS refuses to open it at first; remove the
+quarantine flag once:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/QueryMole.app
+```
+
+It has no updater. Settings are kept in `~/Library/Application Support/QueryMole/`. The preview is less tested than
+the Windows and Linux versions; please report what you find. Building it yourself: `docs/macos-setup.md`.
+
+</td></tr>
 </table>
 
 ## Known problems

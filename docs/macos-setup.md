@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # macOS (Apple Silicon): first build, checklist
 
-**Deferred (ADR-0039):** no macOS release and no layout work until the widgetset decision of the Qt move
-(ADR-0024). This file records where the work stopped.
+**Preview (ADR-0059, supersedes ADR-0039):** Qt6, packaged by `tools/package-macos.sh` as an ad-hoc signed `.dmg`
+for Apple Silicon, built by the `macos` job of `.github/workflows/release.yml` (section 8). The Cocoa notes below
+are kept for reference.
 
 Status: **first build done** (2026-11-17, macOS 26.4 on Apple Silicon, Apple clang 21, Homebrew glib
 2.90 / libxml2 2.15 / pcre 8.45 / Connector/C 3.4.11, FPC 3.2.4rc1, Lazarus 4.8): the backend and
@@ -174,3 +175,25 @@ button of the connect dialog, every row of the options' General page, group capt
 Linux), with the Fusion style and the layout fixes made for Linux (ADR-0044, ADR-0045). Under **Cocoa** the same
 pages are cut off and overlapped (rows outside their group boxes, native controls taller than the original's).
 Not compared yet: the main window, menus (Qt on macOS also uses the global menu bar), HiDPI, interaction.
+
+## 8. The preview package (ADR-0059)
+
+`tools/package-macos.sh` on a Mac with `tools/macos-setup.sh` done (it adds `qtbase`):
+
+1. builds libQt6Pas into `tools/cache/qt6pas` (once, as in section 7), the backend and the program with
+   `QBR_WIDGETSET=qt6`;
+2. stages `dist/QueryMole.app`: the program in `Contents/MacOS`, XML/doc/fonts/locale in `Contents/Resources`
+   (found through `AppPaths.RuntimeDir`), Connector/C's plugins in `Contents/Frameworks/mariadb/plugin` (found through
+   `MARIADB_PLUGIN_DIR`, set by `AppPaths.UseBundledClientPlugins` at start), an `Info.plist` and the icon;
+3. runs `macdeployqt` for Qt, Qt6Pas, the backend and the Homebrew libraries, drops the build folders' run paths and
+   fails if any Mach-O file still refers to Homebrew or the checkout;
+4. writes `THIRD-PARTY-LIBS.txt` and the licence files, signs everything ad hoc and packs
+   `dist/QueryMole-<version>-macos-arm64.dmg`.
+
+The release workflow then starts the bundled program once (`--shot-connect`, with `DYLD_PRINT_LIBRARIES`) and fails
+if a library came from outside the bundle; the screenshot and the library list are kept as workflow artifacts. A
+manual run of the workflow on a branch builds all three platforms and publishes nothing.
+
+Not checked yet (first runs on GitHub, then on a Mac): whether macdeployqt resolves the `@rpath` names of the backend
+and Qt6Pas with the given `-libpath`s, the name of Connector/C's plugin folder in Homebrew, the main window, menus,
+HiDPI, a connection, the SSH tunnel.

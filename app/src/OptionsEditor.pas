@@ -210,7 +210,7 @@ implementation
 {$R ../forms/OptionsEditor.lfm}
 
 uses
-  PNGTools, gnugettext;
+  PNGTools, gnugettext, AppPaths;
   
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -1197,7 +1197,7 @@ begin
       // Port: the LCL caches Screen.Fonts at the first access, which happens before TMainForm.CheckFonts loads
       // the Bitstream Vera Sans Mono files privately, so the family is missing from the list. Without it the
       // code font fell back to "MS Sans Serif" here and was saved that way.
-      if FileExists(ExtractFilePath(Application.ExeName) + ('fonts' + PathDelim + 'VeraMono.ttf')) and
+      if FileExists(RuntimeDir + ('fonts' + PathDelim + 'VeraMono.ttf')) and
         (CodeFontLU.Items.IndexOf('Bitstream Vera Sans Mono') = -1) then
         CodeFontLU.Items.Add('Bitstream Vera Sans Mono');
 
