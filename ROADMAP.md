@@ -74,6 +74,10 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 the release and test workflows failed from 2026-12-23. ~~Scripts and workflows switched~~, ~~tried on Windows~~ (owner,
 2026-12-25). The development machine needs the UCRT64 packages and `tools/windows/build-pcre.sh` once.
 
+**Before the tag of 1.0.0-rc.1** (ADR-0063, 2026-12-26): Windows with Qt6 and the editor handle are merged into
+`master`; a manual run of the release workflow builds the packages first. After the tag: installation, the update from
+beta.3 and daily use on Windows.
+
 **1.0.0-rc.1** (prepared 2026-12-25): the fixes since beta.3 (connect with a missing default schema, New Instance
 Connection, SSH Tunnel dialog layout, Type/Port alignment), the macOS preview, the UCRT64 build and the move to
 `querymole/querymole`. Notes `docs/release-notes/1.0.0-rc.1.md` (the never released beta.4 draft became them);
@@ -106,7 +110,7 @@ an installer (ADR-0014); macOS is a preview with Qt6 (ADR-0059; `docs/macos-setu
 ## Backlog and ideas
 
 **Compatibility and quality**
-- Windows with Qt6 (ADR-0061, branch `qt6-everywhere`), still open: checks by hand of the global copy and paste
+- Windows with Qt6 (ADR-0061, in 1.0.0 by ADR-0063), still open: checks by hand of the global copy and paste
   hot keys (ADR-0022), with real (not RDP) display scaling, the dialogs that need a server, and file association,
   the Window menu's instance list and printing.
 - CI: releases are built and published by `.github/workflows/release.yml` (ADR-0040, in use since 0.1.0-alpha.3); every

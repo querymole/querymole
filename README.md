@@ -128,7 +128,7 @@ the Windows and Linux versions; please report what you find. Building it yoursel
 - **Windows:** the installer is not signed yet (SmartScreen warns once). SSH with Pageant and PuTTY keys has been
   tested less on Windows than on Linux.
 - The user interface is the original's, including its look and its English texts; some parts look different
-  under Qt on Linux than on Windows.
+  under Qt than in the original.
 
 Details and the state of the Linux port: [docs/linux-port.md](docs/linux-port.md).
 

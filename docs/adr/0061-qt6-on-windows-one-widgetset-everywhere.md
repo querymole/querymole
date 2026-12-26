@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # ADR-0061 — Qt6 on Windows too: one widgetset, one font, one look
 
-- Status: Accepted (implemented on the branch `qt6-everywhere`; checks by hand on Windows open)
+- Status: Accepted (implemented; checks by hand on Windows open)
 - Date: 2026-12-26
 - Deciders: Harald Lapp (project owner)
 
