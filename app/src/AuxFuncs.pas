@@ -225,13 +225,11 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// Port: the fonts that ship with the program say so in the font lists of the options (ADR-0061). Only the list entry
-// carries the mark; the options file keeps the plain family name.
-function BundledMark: String;
-
-begin
-  Result := ' (' + _('bundled') + ')';
-end;
+// Port: the fonts that ship with the program are marked in the font lists of the options (ADR-0061) with a dot in
+// front of the name: at the end it was cut off in the narrow code font box. Only the list entry carries the mark; the
+// options file keeps the plain family name. UTF-8 bytes of U+2022 and a space.
+const
+  BundledMark = #$E2#$80#$A2' ';
 
 function FontListName(const Name: String): String;
 
@@ -239,7 +237,7 @@ begin
   Result := Name;
   {$IFDEF LCLQT6}
   if (SameText(Name, 'Tahoma') and BundledTahomaLoaded) or SameText(Name, 'Bitstream Vera Sans Mono') then
-    Result := Name + BundledMark;
+    Result := BundledMark + Name;
   {$ENDIF}
 end;
 
@@ -247,9 +245,8 @@ function FontNameFromList(const Item: String): String;
 
 begin
   Result := Item;
-  if (Length(Result) > Length(BundledMark)) and
-    (Copy(Result, Length(Result) - Length(BundledMark) + 1, Length(BundledMark)) = BundledMark) then
-    SetLength(Result, Length(Result) - Length(BundledMark));
+  if Copy(Result, 1, Length(BundledMark)) = BundledMark then
+    Delete(Result, 1, Length(BundledMark));
 end;
 
 // Bundled: the families this list has to offer. MS Sans Serif leaves the list: it would be drawn as Tahoma anyway
@@ -272,7 +269,7 @@ begin
     Index := Items.IndexOf(Bundled[I]);
     if Index >= 0 then
       Items.Delete(Index);
-    Items.Add(FontListName(Bundled[I]));
+    Items.Insert(0, FontListName(Bundled[I]));   // at the top; the list must not be sorted
   end;
   {$ENDIF}
 end;

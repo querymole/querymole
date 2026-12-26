@@ -133,6 +133,7 @@ type
 
     procedure ShowOptionPage(PageNr: Integer);
     procedure OptionImgClick(Sender: TObject);
+    procedure ModernShow(Sender: TObject);
     procedure AddOptionPage(IconName: WideString; TopPos: Integer;
       PageNr: Integer; PageTitle: WideString);
     procedure BuildOptionSideBar;
@@ -211,7 +212,7 @@ implementation
 {$R ../forms/OptionsEditor.lfm}
 
 uses
-  PNGTools, gnugettext, AppPaths, Math;
+  PNGTools, gnugettext, AppPaths, Math, ModernLook;
   
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -262,6 +263,20 @@ begin
     EdTblPKAutoNamingEd.Width := Limit - EdTblPKAutoNamingEd.Left;
     EdTblIndexNamingEd.Width := Limit - EdTblIndexNamingEd.Left;
   end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: prototype, see unit ModernLook. ShowModal creates the window anew, which loses what was set on Qt's widgets
+// before: applied when the dialog shows.
+procedure TOptionsForm.ModernShow(Sender: TObject);
+
+begin
+  FlattenPages(OptionPageControl);
+  FlattenPages(ConnectionPageControl);
+  FlattenGroupBoxes(Self);
+  if FApplicationOptionsForm <> nil then
+    FlattenGroupBoxes(FApplicationOptionsForm);   // the Browser page
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -339,6 +354,16 @@ begin
     ShowOptionPage(0);
 
     DisableEnableConnectionPages(False);
+
+    // Port: prototype, see unit ModernLook
+    if ModernDialogs then
+    begin
+      FlattenHeader(HeaderPnl, TitleLbl, [HeaderImg, HeaderBGShape]);
+      OnShow := ModernShow;
+      SidebarScrollBox.BorderStyle := bsNone;
+      ConnsTreeView.BorderStyle := bsNone;
+      Panel1.Visible := False;
+    end;
   finally
     FInitControls := False;
   end;
@@ -390,7 +415,10 @@ begin
     begin
       if (TComponent(SidebarScrollBox.Components[i]).Tag = PageNr) then
       begin
-        TTntLabel(SidebarScrollBox.Components[i]).Color := $009F9F9F;
+        if ModernDialogs then
+          TTntLabel(SidebarScrollBox.Components[i]).Color := $00F6EBDC   // Port: prototype, see unit ModernLook
+        else
+          TTntLabel(SidebarScrollBox.Components[i]).Color := $009F9F9F;
         TTntLabel(SidebarScrollBox.Components[i]).Transparent := False;
       end
       else
@@ -1250,6 +1278,12 @@ begin
       if (MYXCommonOptions.DataFontName <> '') and
         (DataFontLU.Items.IndexOf(MYXCommonOptions.DataFontName) = -1) then
         DataFontLU.Items.Add(MYXCommonOptions.DataFontName);
+      // Port: the marked fonts go to the top; a sorted list did not find their entries again
+      {$IFDEF LCLQT6}
+      DefaultFontLU.Sorted := False;
+      DataFontLU.Sorted := False;
+      CodeFontLU.Sorted := False;
+      {$ENDIF}
       MarkBundledFonts(DefaultFontLU.Items, ['Tahoma']);
       MarkBundledFonts(DataFontLU.Items, ['Tahoma']);
       MarkBundledFonts(CodeFontLU.Items, ['Bitstream Vera Sans Mono']);

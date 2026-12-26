@@ -78,7 +78,7 @@ function IsSSHOption(const Entry: String): Boolean;
 implementation
 
 uses
-  LCLIntf, LCLType, gnugettext, AuxFuncs;
+  LCLIntf, LCLType, gnugettext, AuxFuncs, ModernLook;
 
 {$R *.lfm}
 
@@ -124,6 +124,8 @@ var
   Words, Word, Line: string;
   P, Lines: Integer;
 begin
+  if ModernDialogs then
+    FlattenGroupBoxes(Self);   // Port: prototype, see unit ModernLook
   // the height the wrapped note needs in its width, counted word by word with the program's font and the
   // translation (the platform's own measurements cut the last line on Windows or gave one line)
   SSHNoteLbl.AutoSize := False;

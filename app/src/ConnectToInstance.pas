@@ -115,6 +115,7 @@ type
     procedure UsernameCBoxKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure DetailsBtnClick(Sender: TObject);
+    procedure ModernShow(Sender: TObject);
     procedure OKBtnClick(Sender: TObject);
     procedure ClearFieldsBtnClick(Sender: TObject);
     procedure CancelBtnClick(Sender: TObject);
@@ -189,7 +190,7 @@ type
 implementation
 
 uses
-  PNGTools, CommonFuncs, SSHConnect, SSHConnectUI;
+  PNGTools, CommonFuncs, SSHConnect, SSHConnectUI, ModernLook;
 
 {$R ../forms/ConnectToInstance.lfm}
 
@@ -282,6 +283,17 @@ procedure TConnectToInstanceForm.FormCreate(Sender: TObject);
 
 begin
   MYXCommonOptions.RestoreWindowPos(self, False);
+  if ModernDialogs then
+    OnShow := ModernShow;   // Port: prototype, see unit ModernLook
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TConnectToInstanceForm.ModernShow(Sender: TObject);
+
+begin
+  FlattenPages(AdvancedOptionsPageControl);
+  FlattenGroupBoxes(Self);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

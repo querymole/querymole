@@ -30,7 +30,7 @@ try it on a branch now.
     drew check boxes without a frame in spite of the light palette.
 - **"MS Sans Serif" is drawn as the bundled Tahoma** (forms, tree headers, default and data font), since every
   platform replaced it with a font of its own. The font lists of the options mark the bundled families with
-  "(bundled)" and no longer offer MS Sans Serif. The options file keeps plain family names, so the previous release
+  a dot (•) in front and no longer offer MS Sans Serif. The options file keeps plain family names, so the previous release
   reads it. This differs from the original's lists on purpose.
 - **Texts that do not fit get room at run time** (longer German captions in the options, the toolbar, the text
   importer). The generated forms are unchanged. Where a caption was cut off in the original's layout as well, the

@@ -70,6 +70,7 @@ type
 
 
     procedure FormCreate(Sender: TObject);
+    procedure ModernShow(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure CloseBtnClick(Sender: TObject);
@@ -106,7 +107,25 @@ var
 
 implementation
 
+uses
+  ModernLook;
+
 {$R ../forms/TextSearch.lfm}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: prototype, see unit ModernLook
+procedure TTextSearchForm.ModernShow(Sender: TObject);
+
+var
+  I: Integer;
+
+begin
+  for I := 0 to ComponentCount - 1 do
+    if Components[I] is TPageControl then
+      FlattenPages(TPageControl(Components[I]));
+  FlattenGroupBoxes(Self);
+end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -129,6 +148,8 @@ end;
 procedure TTextSearchForm.FormCreate(Sender: TObject);
 
 begin
+  if ModernDialogs then
+    OnShow := ModernShow;
   PageControl.ActivePageIndex := 0;
   OptionsTabSheet.TabVisible := False;
 

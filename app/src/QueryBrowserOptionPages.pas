@@ -177,22 +177,23 @@ procedure TQueryBrowserOptionPagesForm.CreateExportControls;
 
 begin
   // like the page's other groups: same width and spacing, below "Various"; coordinates as in the original's forms
-  // (counted from the frame's top, AdjustGroupBoxes moves them)
+  // (counted from the frame's top, AdjustGroupBoxes moves them); the first row not higher than 19, or the lists lose
+  // their top pixel
   FExportGB := TTntGroupBox.Create(Self);
   FExportGB.Parent := BrowserTabSheet;
   FExportGB.SetBounds(TntGroupBox2.Left, TntGroupBox2.Top + TntGroupBox2.Height + 9, TntGroupBox2.Width, 75);
   FExportGB.Anchors := [akLeft, akTop, akRight];
   FExportGB.Caption := _('CSV / TSV Export');
 
-  AddLabel(_('Separator:'), 8, 70, 17);
-  FSeparatorCB := AddCombo(82, 100, 17, csDropDown, [_('Comma'), _('Semicolon'), _('Tab')]);
-  AddLabel(_('Quotes:'), 188, 52, 17);
-  FQuotingCB := AddCombo(244, 120, 17, csDropDownList, [_('Text columns'), _('When needed'), _('All values')]);
-  AddLabel(_('Line breaks:'), 370, 76, 17);
-  FLineBreaksCB := AddCombo(450, 95, 17, csDropDownList, [_('System'), 'LF', 'CR LF']);
+  AddLabel(_('Separator:'), 8, 70, 19);
+  FSeparatorCB := AddCombo(82, 100, 19, csDropDown, [_('Comma'), _('Semicolon'), _('Tab')]);
+  AddLabel(_('Quotes:'), 188, 52, 19);
+  FQuotingCB := AddCombo(244, 120, 19, csDropDownList, [_('Text columns'), _('When needed'), _('All values')]);
+  AddLabel(_('Line breaks:'), 370, 76, 19);
+  FLineBreaksCB := AddCombo(450, 95, 19, csDropDownList, [_('System'), 'LF', 'CR LF']);
 
-  FHeaderCBox := AddCheck(_('Column names in the first line'), 16, 270, 48);
-  FBOMCBox := AddCheck(_('UTF-8 byte order mark (for Excel)'), 290, 260, 48);
+  FHeaderCBox := AddCheck(_('Column names in the first line'), 16, 270, 49);
+  FBOMCBox := AddCheck(_('UTF-8 byte order mark (for Excel)'), 290, 260, 49);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
