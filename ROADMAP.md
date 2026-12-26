@@ -106,9 +106,9 @@ an installer (ADR-0014); macOS is a preview with Qt6 (ADR-0059; `docs/macos-setu
 ## Backlog and ideas
 
 **Compatibility and quality**
-- Windows with Qt6 (ADR-0061, branch `qt6-everywhere`), still open: the global copy and paste hot keys (ADR-0022)
-  through a window of our own; checks by hand with real (not RDP) display scaling, the dialogs that need a server,
-  and file association, the Window menu's instance list and printing.
+- Windows with Qt6 (ADR-0061, branch `qt6-everywhere`), still open: checks by hand of the global copy and paste
+  hot keys (ADR-0022), with real (not RDP) display scaling, the dialogs that need a server, and file association,
+  the Window menu's instance list and printing.
 - CI: releases are built and published by `.github/workflows/release.yml` (ADR-0040, in use since 0.1.0-alpha.3); every
   push is built and tested by `.github/workflows/test.yml` (ADR-0046: `tests/ci.sh`, server matrix on Linux, build
   check on Windows). Screenshots of the three platforms are compared by `screenshots.yml` (ADR-0061). Open: tests on

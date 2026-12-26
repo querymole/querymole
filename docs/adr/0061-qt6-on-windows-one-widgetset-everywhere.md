@@ -46,9 +46,9 @@ Positive:
 - One widgetset to tune, and screenshots of the platforms can be compared.
 
 Negative:
-- **The global copy and paste hot keys (Ctrl+Alt+Shift+C/V, ADR-0022) are missing from the Qt6 build.** They are
-  received as a window message of the Win32 widgetset. A window of its own for `RegisterHotKey` would bring them
-  back; until then this is a regression against the Win32 releases and against ADR-0022.
+- The global copy and paste hot keys (Ctrl+Alt+Shift+C/V, ADR-0022) need a window of their own: under Qt the form's
+  `Handle` is not a window. Unit `GlobalHotKeys` creates a message window for them; the handler is the one of the
+  Win32 build.
 - The Windows package gets larger (Qt, the platform plugin, libQt6Pas).
 - The controls no longer look like Windows controls (Fusion).
 - Qt's LGPL-3.0 applies to the Windows package as to the others (`docs/licenses.md`).

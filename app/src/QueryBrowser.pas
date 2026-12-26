@@ -32,7 +32,7 @@ uses
   UniCodeEditor, UCEHighlighter, UCESQLHighlighter, UCEShared, ServerHelp,
   ScriptPanel, TntDialogs, AuxApplicationFuncs,
   StrUtils, UnicodeConsole, CommonTypes, MySQLResultSet,
-  TntClipbrd, Unicode, myx_util_public_interface;
+  TntClipbrd, Unicode, myx_util_public_interface{$IFDEF MSWINDOWS}, GlobalHotKeys{$ENDIF};
 
 const
   WM_CursorChanged      = WM_USER + 200;
@@ -581,6 +581,9 @@ type
     IdCopySQLHotKey, IdPasteSQLHotKey: Integer;
     hOtherWin, hFocusWin: HWND;
     OtherThreadID: Integer;
+    {$IFDEF MSWINDOWS}
+    FHotKeyWindow: Windows.HWND;   // Port: receives the global hot keys, see unit GlobalHotKeys
+    {$ENDIF}
 
     ChangeDefaultSchemaMI: TTntMenuItem;
 
@@ -627,7 +630,7 @@ type
     procedure SetSQLEditorMaximized(SQLEditorMaximized: Boolean);
 
     procedure WMCursorChanged(var Msg: TMessage); message WM_CursorChanged;
-    {$IFDEF LCLWIN32}
+    {$IFDEF MSWINDOWS}
     procedure WMHotKey(var Msg: TWMHotKey); message WM_HOTKEY;
     {$ENDIF}
     procedure WMTimer(var Msg: TWMTimer); message WM_TIMER;
@@ -966,11 +969,16 @@ begin
   //Register global CopySQL Hotkey
   // Port: system-wide hot keys that type into other programs exist on Windows only (docs/linux-port.md,
   // section 4.3).
+  {$IFDEF MSWINDOWS}
   {$IFDEF LCLWIN32}
+  FHotKeyWindow := Handle;
+  {$ELSE}
+  FHotKeyWindow := CreateHotKeyWindow(Self);
+  {$ENDIF}
   IdCopySQLHotKey := GlobalAddAtom('CopySQLHotkey');
   IdPasteSQLHotKey := GlobalAddAtom('PasteSQLHotkey');
-  RegisterHotKey(Handle, IdCopySQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('C'));
-  RegisterHotKey(Handle, IdPasteSQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('V'));
+  Windows.RegisterHotKey(FHotKeyWindow, IdCopySQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('C'));
+  Windows.RegisterHotKey(FHotKeyWindow, IdPasteSQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('V'));
   {$ENDIF}
   hOtherWin := 0;
 
@@ -1268,9 +1276,14 @@ begin
   PNGImages.Free;
   FMaximizedQueryAreaHeaderBGBmp.Free;
 
-  {$IFDEF LCLWIN32}
-  UnRegisterHotKey(Handle, IdCopySQLHotKey);
+  {$IFDEF MSWINDOWS}
+  Windows.UnregisterHotKey(FHotKeyWindow, IdCopySQLHotKey);
+  Windows.UnregisterHotKey(FHotKeyWindow, IdPasteSQLHotKey);
   GlobalDeleteAtom(IdCopySQLHotKey);
+  GlobalDeleteAtom(IdPasteSQLHotKey);
+  {$IFNDEF LCLWIN32}
+  DestroyHotKeyWindow(FHotKeyWindow);
+  {$ENDIF}
   {$ENDIF}
 
   FTrxQueryList.Free;
@@ -4702,7 +4715,7 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-{$IFDEF LCLWIN32}
+{$IFDEF MSWINDOWS}
 procedure TQueryBrowserForm.WMHotKey(var Msg: TWMHotKey);
 
 var
@@ -4720,8 +4733,8 @@ begin
     except
     end;
 
-    hOtherWin := GetForegroundWindow;
-    GetWindowText(hOtherWin, S, 255);
+    hOtherWin := Windows.GetForegroundWindow;
+    Windows.GetWindowText(hOtherWin, S, 255);
     if (CompareText(Copy(S, 1, 4), 'zend') = 0) then
     begin
       CopySQLMode := MYX_QSSCM_KEYSTROKES;
@@ -4745,27 +4758,27 @@ begin
           CopySQLLang := MYX_QSSCL_PHP;
         end;
 
-    OtherThreadID := GetWindowThreadProcessID(hOtherWin, @aDwordvar);
-    if (AttachThreadInput(GetCurrentThreadID, OtherThreadID, True)) then
+    OtherThreadID := Windows.GetWindowThreadProcessID(hOtherWin, @aDwordvar);
+    if (Windows.AttachThreadInput(Windows.GetCurrentThreadID, OtherThreadID, True)) then
     begin
-      hFocusWin := GetFocus;
+      hFocusWin := Windows.GetFocus;
       if (hFocusWin <> 0) then
       begin
-        GetWindowText(hFocusWin, S, 255);
+        Windows.GetWindowText(hFocusWin, S, 255);
 
         if (CopySQLMode = MYX_QSSCM_KEYSTROKES) then
         begin
-          keybd_event(VK_CONTROL, 0, 0, 0);
-          keybd_event(Ord('C'), 0, 0, 0);
-          keybd_event(Ord('C'), 0, KEYEVENTF_KEYUP, 0);
-          keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
+          Windows.keybd_event(VK_CONTROL, 0, 0, 0);
+          Windows.keybd_event(Ord('C'), 0, 0, 0);
+          Windows.keybd_event(Ord('C'), 0, KEYEVENTF_KEYUP, 0);
+          Windows.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
           Sleep(100);
         end
         else
           if (CopySQLMode = MYX_QSSCM_MESSAGE) then
-            SendMessage(hFocusWin, WM_COPY, 0, 0);
+            Windows.SendMessage(hFocusWin, WM_COPY, 0, 0);
 
-        AttachThreadInput(GetCurrentThreadID, OtherThreadID, False);
+        Windows.AttachThreadInput(Windows.GetCurrentThreadID, OtherThreadID, False);
 
         Application.ProcessMessages;
 
@@ -4791,22 +4804,22 @@ begin
       else
         TntClipboard.AsWideText := FSQLEditor.Text;
 
-      SetForegroundWindow(hOtherWin);
+      Windows.SetForegroundWindow(hOtherWin);
       Windows.SetFocus(hFocusWin);
 
       if (PSQLStripped.copy_mode = MYX_QSSCM_KEYSTROKES) then
       begin
         Sleep(100);
-        keybd_event(VK_CONTROL, 0, 0, 0);
-        keybd_event(Ord('V'), 0, 0, 0);
-        keybd_event(Ord('V'), 0, KEYEVENTF_KEYUP, 0);
-        keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
+        Windows.keybd_event(VK_CONTROL, 0, 0, 0);
+        Windows.keybd_event(Ord('V'), 0, 0, 0);
+        Windows.keybd_event(Ord('V'), 0, KEYEVENTF_KEYUP, 0);
+        Windows.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
         Sleep(100);
         Application.ProcessMessages;
       end
       else
         if (PSQLStripped.copy_mode = MYX_QSSCM_MESSAGE) then
-          SendMessage(hFocusWin, WM_PASTE, 0, 0);
+          Windows.SendMessage(hFocusWin, WM_PASTE, 0, 0);
     end;
 end;
 {$ENDIF}
