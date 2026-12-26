@@ -5,7 +5,7 @@ unit ConnectToInstance;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, {$IFDEF MSWINDOWS}WinSock,{$ELSE}Sockets,{$ENDIF} Messages, SysUtils, Variants, Classes, Graphics, Controls,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, {$IFDEF MSWINDOWS}WinSock,{$ELSE}Sockets,{$ENDIF} Messages, SysUtils, Variants, Classes, Graphics, Controls,
   Forms, Dialogs, ExtCtrls, StdCtrls, ComCtrls, Buttons, Menus, Grids,
   PNGImage, myx_util_public_interface, myx_public_interface, AuxFuncs, MySQLConnection,
   Options, OptionsEditor, MyxError, Math, SSHTunnelDialog,
@@ -268,7 +268,7 @@ begin
   SkipConnecting := False;
 
   AdvancedOptionsPageControl.TabHeight := 1;
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   // Port: see AuxFuncs; the original's strip is 1 pixel high plus the 3D border of the tab control
   HidePageControlTabs(Self, AdvancedOptionsPageControl, AdvancedOptionsPageControl.TabHeight + 4);
   {$ENDIF}

@@ -24,7 +24,7 @@ unit AuxFuncs;
 interface
 
 uses
-  Classes, TntClasses, TntExtCtrls, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Registry{$ENDIF}, {$IFDEF MSWINDOWS}Winsock,{$ENDIF} TntRegistry,
+  Classes, TntClasses, TntExtCtrls, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, LCLIntf, LCLType, WinAliases{$ELSE}LCLIntf, LCLType, WinAliases, Registry{$ENDIF}{$ENDIF}, {$IFDEF MSWINDOWS}Winsock,{$ENDIF} TntRegistry,
   TntComCtrls, ComCtrls, Forms, Messages,
   StdCtrls, Controls, Dialogs, {$IFDEF MSWINDOWS}ShlObj,{$ENDIF} Contnrs, Graphics,
   SysUtils, {$IFDEF MSWINDOWS}ShellAPI, ActiveX, WinInet,{$ENDIF}
@@ -78,6 +78,11 @@ type
 procedure InitForm(Form: TTntForm);
 procedure InitGlobalVars;
 procedure InitFrame(Frame: TTntFrame);
+
+// Port: room for texts that are longer than the pixel layout allows (translations, the wider bundled font). Both do
+// nothing where the texts fit; call them after InitForm.
+procedure MakeRoomForLabels(const Labels, Fields: array of TControl);
+procedure FitButtonRow(const RightToLeft: array of TButton);
 
 function getXPStyleEnabled: Boolean;
 
@@ -155,7 +160,7 @@ function IsConnectedToInternet: Boolean;
 // positions controls from Label.Width right after setting the caption calls this first.
 procedure SizeLabelToCaption(ALabel: TLabel);
 
-{$IFNDEF MSWINDOWS}
+{$IFNDEF LCLWIN32}
 // Port: the original hides the tab strip of a page control by covering it with a panel (TabHeight is 1 to 16
 // there). Under Qt6 the pages would start higher than in the original and the panel would cut into them, so the tabs
 // are switched off and the control moved down by the height of the strip, which keeps the pages where the original
@@ -196,7 +201,7 @@ var
 implementation
 
 uses
-  TntWindows, Types, PNGTools{$IFNDEF MSWINDOWS}, Process, AppFonts{$ENDIF}{$IFDEF LCLQT6}, QtStyle{$ENDIF};
+  TntWindows, Types, PNGTools{$IFNDEF MSWINDOWS}, Process{$ENDIF}{$IFNDEF LCLWIN32}, AppFonts{$ENDIF}{$IFDEF LCLQT6}, QtStyle{$ENDIF};
 
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -210,7 +215,7 @@ var
   Parameter: UINT;
 
 begin
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   Parameter := 0;
   SystemParametersInfo(SPI_GETFONTSMOOTHINGTYPE, 0, @Parameter, 0);
   ClearTypeOn := (Parameter and FE_FONTSMOOTHINGCLEARTYPE) <> 0;
@@ -219,7 +224,7 @@ begin
   // (the one that ships with the program, ADR-0028)
   ClearTypeOn := BundledTahomaLoaded or (Screen.Fonts.IndexOf('Tahoma') > -1);
   {$ENDIF}
-  TahomaFontAvailable := {$IFNDEF MSWINDOWS}BundledTahomaLoaded or{$ENDIF} (Screen.Fonts.IndexOf('Tahoma') > -1);
+  TahomaFontAvailable := {$IFNDEF LCLWIN32}BundledTahomaLoaded or{$ENDIF} (Screen.Fonts.IndexOf('Tahoma') > -1);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -245,7 +250,7 @@ begin
       if (Box.Parent = nil) or (Box.ControlCount = 0) then
         Continue;
       Box.HandleNeeded;
-      {$IFDEF MSWINDOWS}
+      {$IFDEF LCLWIN32}
       Client := Box.ClientToParent(Point(0, 0), Box.Parent);
       Dec(Client.X, Box.Left);
       Dec(Client.Y, Box.Top);
@@ -300,6 +305,57 @@ begin
           ALabel.Width := W;
         end;
       end;
+  finally
+    Bmp.Free;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// A right aligned label that KeepRightEdgeOfLabels pushed past the left edge of its parent: the column of labels
+// and the fields next to it move right together, the fields get narrower by as much.
+procedure MakeRoomForLabels(const Labels, Fields: array of TControl);
+
+var
+  I, Missing: Integer;
+
+begin
+  Missing := 0;
+  for I := 0 to High(Labels) do
+    if 2 - Labels[I].Left > Missing then
+      Missing := 2 - Labels[I].Left;
+  if Missing = 0 then
+    Exit;
+  for I := 0 to High(Labels) do
+    Labels[I].Left := Labels[I].Left + Missing;
+  for I := 0 to High(Fields) do
+    Fields[I].SetBounds(Fields[I].Left + Missing, Fields[I].Top, Fields[I].Width - Missing, Fields[I].Height);
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Buttons of one row, the rightmost first: each grows to the left until its caption fits, the ones further left move
+// along and keep their distance.
+procedure FitButtonRow(const RightToLeft: array of TButton);
+
+var
+  I, Need, Right, Shift: Integer;
+  Bmp: TBitmap;
+
+begin
+  Bmp := TBitmap.Create;
+  try
+    Shift := 0;
+    for I := 0 to High(RightToLeft) do
+    begin
+      Bmp.Canvas.Font.Assign(RightToLeft[I].Font);
+      Need := Bmp.Canvas.TextWidth(RightToLeft[I].Caption) + 16;
+      if Need < RightToLeft[I].Width then
+        Need := RightToLeft[I].Width;
+      Right := RightToLeft[I].Left + RightToLeft[I].Width - Shift;
+      Inc(Shift, Need - RightToLeft[I].Width);
+      RightToLeft[I].SetBounds(Right - Need, RightToLeft[I].Top, Need, RightToLeft[I].Height);
+    end;
   finally
     Bmp.Free;
   end;
@@ -992,7 +1048,7 @@ procedure DrawWideStringText(DC: HDC; lpString: PWideChar; nCount: Integer; lpRe
 // Port: outside Windows the LCL's DrawText (UTF-8) does the work: it supports these flags, and there
 // is no GetTextAlign/SetTextAlign there.
 
-{$IFNDEF MSWINDOWS}
+{$IFNDEF LCLWIN32}
 var
   TM: TTextMetric;
   Head: PWideChar;
@@ -1241,7 +1297,7 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-{$IFNDEF MSWINDOWS}
+{$IFNDEF LCLWIN32}
 procedure HidePageControlTabs(Form: TCustomForm; PC: TPageControl; Strip: Integer);
 
 begin
@@ -1303,7 +1359,7 @@ begin
   if (CompareText(Copy(URL, 1, 4), 'http') <> 0) then
     URL := URL + 'http:\\' + URL;
 
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   ShellExecuteW(Application.Handle, 'open', PWideChar(URL),
     nil, nil, SW_NORMAL);
   {$ELSE}

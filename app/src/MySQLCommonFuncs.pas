@@ -5,7 +5,7 @@ unit MySQLCommonFuncs;
 interface
 
 uses
-  gnugettext, SysUtils, AuxFuncs, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Registry, Types{$ENDIF}, Forms, TntRegistry, TntClasses, TntSysUtils;
+  gnugettext, SysUtils, AuxFuncs, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, LCLIntf, LCLType, WinAliases, Types{$ELSE}LCLIntf, LCLType, WinAliases, Registry, Types{$ENDIF}{$ENDIF}, Forms, TntRegistry, TntClasses, TntSysUtils;
 
 function GetMySQLCommandLineClientPath: WideString;
 function GetMySQLAdministratorCmd: WideString;

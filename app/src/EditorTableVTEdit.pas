@@ -5,7 +5,7 @@ unit EditorTableVTEdit;
 interface
 
 uses
-  LCLType, LMessages, gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  LCLType, LMessages, gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, TntStdCtrls, ComCtrls, TntComCtrls, ExtCtrls,
   laz.VirtualTrees, VTCompat, AuxFuncs, CheckLst, TntCheckLst, Buttons, TntButtons,
   MySQLConnection, myx_public_interface, MyxError, ImgList, PngImage,
@@ -393,7 +393,7 @@ begin
   if not (vsMultiline in FLink.FNode.States) then
   begin
     // avoid flicker
-    {$IFDEF MSWINDOWS}SendMessage(Handle, WM_SETREDRAW, 0, 0);{$ENDIF}
+    {$IFDEF LCLWIN32}SendMessage(Handle, WM_SETREDRAW, 0, 0);{$ENDIF}
 
     DC := GetDC(Handle);
     LastFont := SelectObject(DC, Font.Handle);
@@ -419,7 +419,7 @@ begin
     finally
       SelectObject(DC, LastFont);
       ReleaseDC(Handle, DC);
-      {$IFDEF MSWINDOWS}SendMessage(Handle, WM_SETREDRAW, 1, 0);{$ENDIF}
+      {$IFDEF LCLWIN32}SendMessage(Handle, WM_SETREDRAW, 1, 0);{$ENDIF}
     end;
   end;
 end;
@@ -653,7 +653,7 @@ begin
       if not (vsMultiline in FNode.States) then
         OffsetRect(R, 0, FTextBounds.Top - FEdit.Top);
 
-      {$IFDEF MSWINDOWS}SendMessage(FEdit.Handle, EM_SETRECTNP, 0, LPARAM(@R));{$ENDIF}
+      {$IFDEF LCLWIN32}SendMessage(FEdit.Handle, EM_SETRECTNP, 0, LPARAM(@R));{$ENDIF}
     end;
   end;
 end;

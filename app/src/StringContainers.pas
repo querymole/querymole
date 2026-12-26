@@ -46,7 +46,7 @@ interface
 {$I Compilers.inc}
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes;
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes;
 
 const
   BufferIncrement = 1024; // Size by which the buffer in the buffered string is incremented

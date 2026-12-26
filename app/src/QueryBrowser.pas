@@ -21,7 +21,7 @@ unit QueryBrowser;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, {$IFDEF MSWINDOWS}ShellAPI,{$ENDIF} SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, {$IFDEF MSWINDOWS}ShellAPI,{$ENDIF} SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, ExtCtrls, StdCtrls, ComCtrls, MySQLConnection, AuxFuncs, Contnrs, SyncObjs,
   laz.VirtualTrees, VTCompat, MyxError, PNGImage, Toolbar, gnugettext,
   TabHeader, TntExtCtrls, TntComCtrls, AdvancedEdit, SchemataTreeView, TntForms, Menus,
@@ -539,6 +539,7 @@ type
     procedure ScriptRunSelectionMIClick(Sender: TObject);
   private
     FSQLEditor: TSQLEditor;
+    FEditorShift: Integer;   // Port: see SetupToolbars
     FIsLoading: Boolean;
     FSQLTextChanging: Boolean;
     FCurrentCommandStart: TPoint;      // The line/column position in FSQLEditor of the beginning of the current command.
@@ -615,7 +616,7 @@ type
     procedure SetSQLEditorMaximized(SQLEditorMaximized: Boolean);
 
     procedure WMCursorChanged(var Msg: TMessage); message WM_CursorChanged;
-    {$IFDEF MSWINDOWS}
+    {$IFDEF LCLWIN32}
     procedure WMHotKey(var Msg: TWMHotKey); message WM_HOTKEY;
     {$ENDIF}
     procedure WMTimer(var Msg: TWMTimer); message WM_TIMER;
@@ -954,7 +955,7 @@ begin
   //Register global CopySQL Hotkey
   // Port: system-wide hot keys that type into other programs exist on Windows only (docs/linux-port.md,
   // section 4.3).
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   IdCopySQLHotKey := GlobalAddAtom('CopySQLHotkey');
   IdPasteSQLHotKey := GlobalAddAtom('PasteSQLHotkey');
   RegisterHotKey(Handle, IdCopySQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('C'));
@@ -1011,9 +1012,9 @@ begin
   FSQLEditor.Parent := QueryToolbarPnl;
   with FSQLEditor do
   begin
-    Left := 144;
+    Left := 144 + FEditorShift;
     Top := 3;
-    Width := 541;
+    Width := 541 - FEditorShift;
     Height := 46;
     Cursor := crIBeam;
     Anchors := [akLeft, akTop, akRight];
@@ -1242,7 +1243,7 @@ begin
   PNGImages.Free;
   FMaximizedQueryAreaHeaderBGBmp.Free;
 
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   UnRegisterHotKey(Handle, IdCopySQLHotKey);
   GlobalDeleteAtom(IdCopySQLHotKey);
   {$ENDIF}
@@ -1378,6 +1379,11 @@ begin
     _('Refresh'), _('Refresh the result grid'),
     6, True, True, False, QueryRefreshClick,
     nil, nil, False);
+
+  // Port: captions of the history buttons that are wider than in English push the SQL editor to the right
+  // Port: captions of the history buttons that are wider than in English push the SQL editor, which starts at 144, to
+  // the right (FormCreate and RefreshPerspective place it)
+  FEditorShift := Max(0, CurrentGroup.Items['QueryRefreshBtn'].CaptionRight + 4 - 144);
 
   CurrentGroup := QueryToolbarContainer.AddGroup('Query', False, True);
   CurrentGroup.Space := 12;
@@ -3150,7 +3156,7 @@ begin
     BusyAnimate.Show;
     BusyAnimationStart := True;
     BusyAnimate.Play(1, 74, -1);
-    SetCursor({$IFDEF MSWINDOWS}LoadCursor(0,IDC_APPSTARTING){$ELSE}Screen.Cursors[crAppStart]{$ENDIF});
+    SetCursor({$IFDEF LCLWIN32}LoadCursor(0,IDC_APPSTARTING){$ELSE}Screen.Cursors[crAppStart]{$ENDIF});
     Inc(FQueryRunningCount);
   end;
 end;
@@ -3172,7 +3178,7 @@ begin
     BusyAnimationStart := False;
     BusyAnimate.Stop;
 
-    SetCursor({$IFDEF MSWINDOWS}LoadCursor(0, IDC_ARROW){$ELSE}Screen.Cursors[crArrow]{$ENDIF});
+    SetCursor({$IFDEF LCLWIN32}LoadCursor(0, IDC_ARROW){$ELSE}Screen.Cursors[crArrow]{$ENDIF});
     FQueryRunningCount := 0;
   end;
 
@@ -4602,7 +4608,7 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-{$IFDEF MSWINDOWS}
+{$IFDEF LCLWIN32}
 procedure TQueryBrowserForm.WMHotKey(var Msg: TWMHotKey);
 
 var
@@ -4736,7 +4742,7 @@ end;
 procedure TQueryBrowserForm.WMUpdateCommand(var Msg: TWMTimer);
 
 var
-  Temp: TMsg;
+  Temp: {$IFNDEF LCLWIN32}LCLType.{$ENDIF}TMsg;
 
 begin
   // Sometimes two messages are posted for one change. Remove the superfluous one.
@@ -6221,7 +6227,7 @@ begin
   begin
     R := ClientRect;
     Title := _('SQL Query Area');
-    {$IFDEF MSWINDOWS}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), R, DT_SINGLELINE or DT_NOCLIP or DT_CALCRECT);
+    {$IFDEF LCLWIN32}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), R, DT_SINGLELINE or DT_NOCLIP or DT_CALCRECT);
     QueryAreaHeaderPBox.Height := R.Bottom + 8;
   end;
 
@@ -6564,13 +6570,13 @@ begin
       FSQLEditor.GutterWidth := 0;
 
       // No refresh button
-      FSQLEditor.Left := 144;
+      FSQLEditor.Left := 144 + FEditorShift;
 
       FSQLEditor.Top := 3;
 
       //No refresh button
       //FSQLEditor.Width := QueryToolbarPnl.Width - (862 - 587);
-      FSQLEditor.Width := QueryToolbarPnl.Width - (856 - 545);
+      FSQLEditor.Width := QueryToolbarPnl.Width - (856 - 545) - FEditorShift;
 
       FSQLEditor.Anchors := [akLeft, akTop, akRight];
 
@@ -7213,7 +7219,7 @@ begin
                           Format(_('The resultset has been exported to %s successfully.'),
                           [Filename]), myx_mtInformation, _('OK'))
                       else
-                        {$IFDEF MSWINDOWS}ShellExecuteW(Handle, 'OPEN', PWideChar(Filename), nil, nil, SW_SHOWNORMAL){$ELSE}OpenDocument(UTF8Encode(Filename)){$ENDIF};
+                        {$IFDEF LCLWIN32}ShellExecuteW(Handle, 'OPEN', PWideChar(Filename), nil, nil, SW_SHOWNORMAL){$ELSE}OpenDocument(UTF8Encode(Filename)){$ENDIF};
                     end
                     else
                       ShowError('Error', _('The file %s cannot be written.'), [Filename]);
@@ -8132,7 +8138,7 @@ begin
     DrawFlags := DT_SINGLELINE or DT_NOCLIP or DT_VCENTER;
 
     SetBkMode(Handle, TRANSPARENT);
-    {$IFDEF MSWINDOWS}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), CaptionRect, DrawFlags);
+    {$IFDEF LCLWIN32}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), CaptionRect, DrawFlags);
   end;
 end;
 

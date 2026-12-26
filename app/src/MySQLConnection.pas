@@ -21,7 +21,7 @@ unit MySQLConnection;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, ComCtrls, ImgList,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, ComCtrls, ImgList,
   Controls, TntComCtrls, TntClasses, Forms, Contnrs,
   ExtCtrls, AuxFuncs, PNGImage, StdCtrls,
   SyncObjs, myx_util_public_interface, myx_public_interface, MyxError,

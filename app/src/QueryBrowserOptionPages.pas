@@ -22,7 +22,7 @@ unit QueryBrowserOptionPages;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ComCtrls, Options, TntStdCtrls, AuxFuncs, TntComCtrls, Math;
 
 type
@@ -89,6 +89,10 @@ const
 
 procedure TQueryBrowserOptionPagesForm.FormCreate(Sender: TObject);
 
+var
+  Bmp: TBitmap;
+  W: Integer;
+
 begin
   // revival: before InitForm, so that the new group gets the same font and group box adjustments (ADR-0050)
   CreateExportControls;
@@ -102,6 +106,30 @@ begin
   // the original's box spans the group; its click area would cover the new one
   AssociateFileExtensionsCBox.Width := FUpdateCheckCBox.Left - AssociateFileExtensionsCBox.Left - 10;
   InitForm(self);
+  // Port: half the group is too narrow for the (translated) text of the original's box: the new one takes only what
+  // its own text needs
+  Bmp := TBitmap.Create;
+  try
+    // the right column of "Display Options" moves left when its longest text would run over the frame
+    Bmp.Canvas.Font.Assign(HideTabWhenOneOpenCBox.Font);
+    W := HideTabWhenOneOpenCBox.Left + Bmp.Canvas.TextWidth(HideTabWhenOneOpenCBox.Caption) + 24 -
+      (HideTabWhenOneOpenCBox.Parent.Width - 8);
+    if W > 0 then
+    begin
+      HideTabWhenOneOpenCBox.Left := HideTabWhenOneOpenCBox.Left - W;
+      ShowMouseCursorToolbarGroupCBox.Left := HideTabWhenOneOpenCBox.Left;
+      ToolbarGradientCBox.Width := HideTabWhenOneOpenCBox.Left - ToolbarGradientCBox.Left - 4;
+      ShowAdvancedToolbarMI.Width := ToolbarGradientCBox.Width;
+      ShowFieldOverlayImagesCBox.Width := ToolbarGradientCBox.Width;
+    end;
+    Bmp.Canvas.Font.Assign(FUpdateCheckCBox.Font);
+    W := Bmp.Canvas.TextWidth(FUpdateCheckCBox.Caption) + 24;
+  finally
+    Bmp.Free;
+  end;
+  FUpdateCheckCBox.Left := FUpdateCheckCBox.Left + FUpdateCheckCBox.Width - W;
+  FUpdateCheckCBox.Width := W;
+  AssociateFileExtensionsCBox.Width := FUpdateCheckCBox.Left - AssociateFileExtensionsCBox.Left - 6;
   // Port: the product's name in the (translated) caption (ADR-0030)
   AssociateFileExtensionsCBox.Caption := StringReplace(AssociateFileExtensionsCBox.Caption, 'Query Browser',
     RevivalProductName, []);

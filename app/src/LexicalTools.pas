@@ -33,7 +33,7 @@ interface
 {$I Compilers.inc}
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, Unicode, SysUtils;
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, Unicode, SysUtils;
 
 const
   LexerBufferSize = 32768;

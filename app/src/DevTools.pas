@@ -34,11 +34,11 @@ procedure RunDialogConnectSelftest(const ReportFile: String);
 implementation
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, SysUtils, Forms, Graphics, Controls, MySQLConnection, ConnectToInstance, Options,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, SysUtils, Forms, Graphics, Controls, MySQLConnection, ConnectToInstance, Options,
   OptionsEditor, SSHTunnelDialog, ConnectionTest,
-  myx_types, myx_util_public_interface, myx_public_interface;
+  myx_types, myx_util_public_interface, myx_public_interface{$IFDEF LCLQT6}, qt6, qtwidgets{$ENDIF};
 
-{$IFDEF MSWINDOWS}
+{$IFDEF LCLWIN32}
 function PrintWindow(hwnd: HWND; hdcBlt: HDC; nFlags: UINT): BOOL; stdcall; external 'user32.dll';
 {$ENDIF}
 
@@ -78,10 +78,41 @@ begin
   Result := True;
 end;
 
+{$IFDEF LCLQT6}
+// Port: under Qt6 Qt renders the window itself (menu bar included, without the frame of the window manager), the
+// same way on Windows, Linux and macOS, so the pictures of the platforms can be compared. It needs no screen.
+procedure CaptureQtWindow(Form: TCustomForm; const FileName: String);
+var
+  Pixmap: QPixmapH;
+  R: TRect;
+  Name: WideString;
+  I: Integer;
+begin
+  for I := 1 to 20 do                   // let the window be laid out and painted
+  begin
+    Application.ProcessMessages;
+    Sleep(25);
+  end;
+  R.Left := 0;
+  R.Top := 0;
+  R.Right := -1;                        // the whole widget
+  R.Bottom := -1;
+  Name := UTF8Decode(FileName);
+  Pixmap := QPixmap_Create;
+  try
+    QWidget_grab(TQtWidget(Form.Handle).Widget, Pixmap, @R);
+    if not QPixmap_save(Pixmap, @Name, 'PNG') then
+      raise EInOutError.Create('cannot write ' + FileName);
+  finally
+    QPixmap_destroy(Pixmap);
+  end;
+end;
+{$ENDIF}
+
 procedure CaptureWindowToPng(Wnd: TObject; const FileName: String);
 var
   Form: TCustomForm;
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   Bmp, Crop: TBitmap;
   Png: TPortableNetworkGraphic;
   R: TRect;
@@ -98,11 +129,15 @@ var
   {$ENDIF}
 begin
   Form := TCustomForm(Wnd);
+  {$IFDEF LCLQT6}
+  CaptureQtWindow(Form, FileName);
+  Exit;
+  {$ENDIF}
   Form.Invalidate;
   Application.ProcessMessages;
   Sleep(150);
   Application.ProcessMessages;
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   // No PrintWindow outside Windows, and the LCL's PaintTo/GetFormImage leaves out native GTK widgets: copy
   // the window's area from the screen. Works on X11 (also Xvfb, as the self-tests use), not on Wayland.
   for L := 1 to 20 do                   // let the window be mapped and painted

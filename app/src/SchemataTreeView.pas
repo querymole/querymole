@@ -21,7 +21,7 @@ unit SchemataTreeView;
 interface
 
 uses
-  LCLType, gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, SyncObjs,
+  LCLType, gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, SyncObjs,
   Controls, Forms, Dialogs, AdvancedEdit, StdCtrls, ExtCtrls, ComCtrls, Menus,
   MySQLConnection, AuxFuncs, myx_public_interface, MyxError, ImgList,
   EditorTable, laz.VirtualTrees, VTCompat, PNGImage, Contnrs, TntClasses, TntForms, TntSysUtils,
@@ -3172,7 +3172,7 @@ begin
       ACanvas.FillRect(ARect);
       Inc(ARect.Left, 8);
       SetBKMode(ACanvas.Handle, TRANSPARENT);
-      {$IFDEF MSWINDOWS}Windows.{$ENDIF}DrawTextW(ACanvas.Handle, PWideChar(ItemCaption), Length(ItemCaption), ARect, DT_LEFT + DT_SINGLELINE +
+      {$IFDEF LCLWIN32}Windows.{$ENDIF}DrawTextW(ACanvas.Handle, PWideChar(ItemCaption), Length(ItemCaption), ARect, DT_LEFT + DT_SINGLELINE +
         DT_HIDEPREFIX + DT_VCENTER);
     end;
   end;

@@ -43,7 +43,7 @@ type
   TVirtualStringTree = class(TLazVirtualStringTree)
   public
     constructor Create(AOwner: TComponent); override;
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   private
     FInSize: Boolean;
     FBarShown: array[SB_HORZ..SB_VERT] of Boolean;
@@ -69,7 +69,7 @@ begin
   TreeOptions.AutoOptions := TreeOptions.AutoOptions - [toAutoSort];
 end;
 
-{$IFNDEF MSWINDOWS}
+{$IFNDEF LCLWIN32}
 function TVirtualStringTree.DoSetOffsetXY(Value: TPoint; Options: TScrollUpdateOptions; ClipRect: PRect): Boolean;
 
 begin

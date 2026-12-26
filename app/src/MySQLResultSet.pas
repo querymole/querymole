@@ -5,7 +5,7 @@ unit MySQLResultSet;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Contnrs, Controls,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Contnrs, Controls,
   TntExtCtrls, TntComCtrls, TntClasses, TntStdCtrls, SyncObjs,
   myx_types, myx_public_interface, myx_util_public_interface, gnugettext, auxfuncs, MyxError,
   MySQLConnection, laz.VirtualTrees, VTCompat, Graphics, StrUtils,

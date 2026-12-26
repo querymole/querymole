@@ -21,7 +21,7 @@ unit OptionsEditor;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
   Dialogs, TntStdCtrls, TntExtCtrls, TntComCtrls, ComCtrls, ImgList, AuxFuncs,
   myx_util_public_interface, myx_public_interface, Grids, ValEdit,
   Options, PNGImage, MyxError, Forms, StdCtrls, ExtCtrls, TntClasses, SSHTunnelDialog, ConnectionTest, Menus;
@@ -127,6 +127,7 @@ type
     destructor Destroy; override;
 
     procedure FormCreate(Sender: TObject);
+    procedure FitCaptions;
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
 
@@ -234,6 +235,37 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// Port: the texts of the pixel layout that do not fit, as translated or in the font of this port
+procedure TOptionsForm.FitCaptions;
+
+var
+  Limit, Right: Integer;
+
+begin
+  // General: the captions left of the font lists and of the ignore list
+  MakeRoomForLabels([Label2, TntLabel1, TntLabel2, TntLabel6],
+    [DefaultFontLU, DataFontLU, CodeFontLU, IgnoreWarningsList]);
+  // General: the note below the language list needs three lines, so it takes the room right of the check boxes
+  Right := LanguageCBox.Left + LanguageCBox.Width;
+  Label4.AutoSize := False;
+  Label4.WordWrap := True;
+  Label4.SetBounds(Right - 290, LanguageCBox.Top + LanguageCBox.Height + 1, 290, 50);
+  StoreWindowsPosCBox.Width := Label4.Left - StoreWindowsPosCBox.Left - 4;
+  ShowTipOfDayCBox.Width := StoreWindowsPosCBox.Width;
+  DisableTransparencyEffectsCBox.Width := StoreWindowsPosCBox.Width;
+  // Editors: the naming patterns, then room between their lists and the captions of the right column
+  MakeRoomForLabels([Label6, Label7, Label8], [EdTblPKAutoNamingEd, EdTblIndexNamingEd, EdTblFKNamingEd]);
+  EdTblFKNamingEd.Width := DefaultDatatypeComboBox.Width;   // nothing stands to its right
+  Limit := Min(Label9.Left, Label10.Left) - 4;
+  if EdTblPKAutoNamingEd.Left + EdTblPKAutoNamingEd.Width > Limit then
+  begin
+    EdTblPKAutoNamingEd.Width := Limit - EdTblPKAutoNamingEd.Left;
+    EdTblIndexNamingEd.Width := Limit - EdTblIndexNamingEd.Left;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
 procedure TOptionsForm.FormCreate(Sender: TObject);
 
 begin
@@ -242,6 +274,7 @@ begin
     InitForm(Self);
     // The original's form puts the type list 2 pixels lower than the port field; widgetsets draw it visibly off the line
     TypeCBox.Top := PortEd.Top;
+    FitCaptions;
 
     if (not (MYXCommonOptions.RestoreWindowPos(Self, False))) then
       Position := poMainFormCenter;
@@ -293,7 +326,7 @@ begin
     OptionPageControl.Top := 20;
     OptionPageControl.Height := OptionPageControl.Height - 16;
     HeaderPnl.BringToFront;
-    {$IFNDEF MSWINDOWS}
+    {$IFNDEF LCLWIN32}
     HidePageControlTabs(Self, OptionPageControl);   // Port: the pages would start above the 16 pixels HeaderPnl covers
     {$ENDIF}
 
@@ -410,6 +443,13 @@ begin
   Lbl.Tag := PageNr;
   Lbl.Transparent := True;
   Lbl.OnClick := OptionImgClick;
+  // Port: a title wider than the side bar ("Allgemeine Einstellungen") takes a second line
+  if Lbl.Width > SidebarScrollBox.Width - 4 then
+  begin
+    Lbl.Caption := PageTitle;
+    Lbl.WordWrap := True;
+    Lbl.SetBounds(1, Lbl.Top, SidebarScrollBox.Width - 4, 2 * Lbl.Height);
+  end;
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -440,7 +480,7 @@ begin
         TabSheet := FApplicationOptionsForm.DockOptionPageControl.Pages[0];
         TabSheet.PageControl := OptionPageControl;
         TabSheet.PageIndex := i;
-        {$IFNDEF MSWINDOWS}
+        {$IFNDEF LCLWIN32}
         // Port: leaving its old notebook made the LCL set TabVisible to False, so GTK2 never gets the page
         // (Win32 shows it as a child window anyway; the tabs are hidden behind HeaderPnl on both).
         TabSheet.TabVisible := True;
@@ -452,7 +492,7 @@ begin
 
         ypos := ypos + 84;
       end;
-      {$IFNDEF MSWINDOWS}
+      {$IFNDEF LCLWIN32}
       // Port: the moved page now has the index the active page had before, so ShowOptionPage(0) would not
       // switch and GTK2 keeps showing nothing. Select another page first.
       if ApplPagesCount > 0 then

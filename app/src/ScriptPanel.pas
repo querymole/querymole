@@ -21,7 +21,7 @@ unit ScriptPanel;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Contnrs, Graphics, Controls, SyncObjs,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Contnrs, Graphics, Controls, SyncObjs,
   laz.VirtualTrees, VTCompat, TntExtCtrls, TntComCtrls, TntClasses, TntStdCtrls,
   gnugettext, auxfuncs, PNGImage,
   MySQLConnection, MySQLResultSet, AuxLists, TntMenus, Forms,

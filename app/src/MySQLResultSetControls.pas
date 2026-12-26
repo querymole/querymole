@@ -24,7 +24,7 @@ interface
 
 uses
   // Delphi units.
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, WinAliases, Types{$ENDIF}, Messages, LMessages, LCLType, SysUtils, Classes, Contnrs, Graphics, Controls, Forms, {$IF DEFINED(MSWINDOWS) AND NOT DEFINED(LCLQT6)}ActiveX,{$ELSE}laz.FakeActiveX,{$IFEND} Menus,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, WinAliases, Types{$ENDIF}, Messages, LMessages, LCLType, SysUtils, Classes, Contnrs, Graphics, Controls, Forms, {$IF DEFINED(MSWINDOWS) AND NOT DEFINED(LCLQT6)}ActiveX,{$ELSE}laz.FakeActiveX,{$IFEND} Menus,
   // Third party units.
   laz.VirtualTrees, VTCompat, Unicode,
   TntExtCtrls, TntComCtrls, TntClasses, TntStdCtrls, TntForms, TntMenus, TntSysUtils, TntDialogs, TnTClipbrd,
@@ -450,7 +450,7 @@ type
 implementation
 
 uses
-  Math, {$IFDEF MSWINDOWS}CommCtrl,{$ENDIF} SchemataTreeview,
+  Math, {$IFDEF LCLWIN32}CommCtrl,{$ENDIF} SchemataTreeview,
   PNGTools, ColorTypes, ColorTools;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -4206,7 +4206,7 @@ begin
   begin
     // Add a line break where the cursor is currently.
     SelText := #13#10;
-    {$IFDEF MSWINDOWS}SendMessage(Handle, EM_SCROLLCARET, 0, 0);{$ENDIF}
+    {$IFDEF LCLWIN32}SendMessage(Handle, EM_SCROLLCARET, 0, 0);{$ENDIF}
 
         // Make the node multi-lined if there are hard line breaks in it.
     if Pos(#10, Text) > 0 then  // Port: Text is UTF-8, not UTF-16
@@ -4241,7 +4241,7 @@ begin
   if not (vsMultiline in FLink.FNode.States) then
   begin
     // avoid flicker
-    {$IFDEF MSWINDOWS}SendMessage(Handle, WM_SETREDRAW, 0, 0);{$ENDIF}
+    {$IFDEF LCLWIN32}SendMessage(Handle, WM_SETREDRAW, 0, 0);{$ENDIF}
 
     DC := GetDC(Handle);
     LastFont := SelectObject(DC, Font.Handle);
@@ -4263,7 +4263,7 @@ begin
     finally
       SelectObject(DC, LastFont);
       ReleaseDC(Handle, DC);
-      {$IFDEF MSWINDOWS}SendMessage(Handle, WM_SETREDRAW, 1, 0);{$ENDIF}
+      {$IFDEF LCLWIN32}SendMessage(Handle, WM_SETREDRAW, 1, 0);{$ENDIF}
     end;
   end;
 end;
@@ -4518,7 +4518,7 @@ begin
       // The selected text shall exclude the text margins (add 1 for the left border).
       R := FEdit.ClientRect;
       Inc(R.Left, FTree.TextMargin + 1);
-      {$IFDEF MSWINDOWS}SendMessage(FEdit.Handle, EM_SETRECTNP, 0, LPARAM(@R));{$ENDIF}
+      {$IFDEF LCLWIN32}SendMessage(FEdit.Handle, EM_SETRECTNP, 0, LPARAM(@R));{$ENDIF}
     end;
   end;
 end;

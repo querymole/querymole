@@ -9,7 +9,8 @@ program qbr;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF} // thread support on Unix; must come first
-  Interfaces, Classes, Forms, SysUtils, AppPaths, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, OptionsEditor, ExtCtrls, Controls,
+  QtPlatform,   // Port: must come before Interfaces (Qt6 only)
+  Interfaces, Classes, Forms, SysUtils, AppPaths, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, OptionsEditor, ExtCtrls, Controls,
   TntClasses, TntStdCtrls, TntCheckLst, TntExtCtrls, TntForms, TntComCtrls, TntButtons, TntGrids,
   TntMenus, TntActnList, TntDialogs, TntRegistry, TntSysUtils, TntSystem, TntClipBrd,
   gnugettext, PNGImage, PNGTools, ResSelfTest, AuxFuncs, Options, MyxError, AuxApplicationFuncs,
@@ -170,7 +171,7 @@ begin
     UseLanguage(MYXCommonOptions.Language);
 
   Application.Title := RevivalProductName;
-  {$IFNDEF MSWINDOWS}AddBundledTahoma;{$ENDIF}   // Port: see unit AppFonts
+  {$IFNDEF LCLWIN32}AddBundledTahoma;{$ENDIF}   // Port: see unit AppFonts
   Application.Initialize;
   {$IF NOT DEFINED(MSWINDOWS) OR DEFINED(LCLQT6)}UseFusionStyle; AddBundledTahomaToQt;{$IFEND}   // Port: see units QtStyle, AppFonts (Qt6 only)
   InitGlobalVars;
