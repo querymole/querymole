@@ -1,3 +1,6 @@
 [submodule "third_party/velopack-pas"]
 	path = third_party/velopack-pas
 	url = https://github.com/aurora/velopack-pas
+[submodule "third_party/libdbspec"]
+	path = third_party/libdbspec
+	url = https://github.com/aurora/libdbspec

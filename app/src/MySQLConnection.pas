@@ -25,7 +25,7 @@ uses
   Controls, TntComCtrls, TntClasses, Forms, Contnrs,
   ExtCtrls, AuxFuncs, PNGImage, StdCtrls,
   SyncObjs, myx_util_public_interface, myx_public_interface, MyxError,
-  Options, myx_sql_parser_public_interface, QueryCancel;
+  Options, myx_sql_parser_public_interface, QueryCancel, DbSpec;
 
 const
   WM_CONNECTION_LOST        = WM_USER + 101; // The currently connected server got lost. Reconnection might be possible.
@@ -111,6 +111,7 @@ type
 
     FMajorVersion,
     FMinorVersion: Integer;
+    FProfile: TDbProfile;   // libdbspec's profile of the server (ADR-0058); nil without libdbspec
     FUserConnection: TMYX_USER_CONNECTION;
 
     FParameters: TTntStringList;
@@ -163,6 +164,7 @@ type
     procedure CheckConnectionStatusChange(SQLCmd: WideString);
     procedure TransactionQueryExecuted;
     function ConnectToEmbedded: Integer;
+    procedure DetectProfile;
     function ConnectToServer(AutoConnect: Boolean; MySQLConnectionsOnly: Boolean = True; SelectSchemata:
       Boolean = False; Create2: Boolean = False): Integer;
     function Reconnect(RefreshOnly: Boolean = False): Boolean;
@@ -198,6 +200,7 @@ type
     property KeepAlive: Boolean read FKeepAlive write SetKeepAlive;
     property LastConnectionState: TConnectionState read FLastConnectionState; // Port: for --watch-connection.
     property Lock: TConnectionLock read FFetchDataLock;
+    property Profile: TDbProfile read FProfile;
     property MajorVersion: Integer read FMajorVersion;
     property MinorVersion: Integer read FMinorVersion;
     property MySQL: Pointer read FMySQL;
@@ -244,7 +247,7 @@ function ExecuteMultiCmdSQL(sql: PChar; user_data: Pointer): Integer cdecl;
 implementation
 
 uses
-  ConnectToInstance, SSHConnect, SSHConnectUI;
+  ConnectToInstance, SSHConnect, SSHConnectUI, DbSpecSupport;
 
 type
   // Port: the keep-alive ping runs in this thread instead of in the timer event. On a connection that has died
@@ -483,6 +486,7 @@ var
   PingRunning: Boolean;
 
 begin
+  FProfile.Free;
   FKeepAliveTimer.Free;
   // Port: a running keep-alive ping is not waited for; the thread closes the structure and frees the lock after it.
   PingRunning := TKeepAliveThread(FKeepAliveThread).Detach(FMySQL);
@@ -548,6 +552,18 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// Detected again whenever the main connection is made again, as the server behind an address can change (ADR-0058).
+procedure TMySQLConn.DetectProfile;
+var
+  New: TDbProfile;
+begin
+  New := DbSpecSupport.DetectProfile(FMySQL);
+  FProfile.Free;
+  FProfile := New;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
 function TMySQLConn.ConnectToServer(AutoConnect: Boolean; MySQLConnectionsOnly: Boolean = True;
   SelectSchemata: Boolean = False; Create2: Boolean = False): Integer;
 
@@ -571,6 +587,7 @@ begin
     Result := 1;
 
     FConnected := True;
+    DetectProfile;
     FIsLocalServer := myx_is_localhost(FUserConnection.hostname) = 1;
 
     FCanceller.Attach(FMySQL, FUserConnection, False);
@@ -923,6 +940,7 @@ begin
     if ConnectionResult = 0 then
     begin
       FConnected := True;
+      DetectProfile;
       FCanceller.Attach(FMySQL, FUserConnection, FEmbeddedConnection);
       MessageToAllForms(WM_CONNECTED, 0, 0);
       Result := True;

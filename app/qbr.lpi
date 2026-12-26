@@ -47,7 +47,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir);src;forms"/>
-      <OtherUnitFiles Value="compat;src;forms;../bindings;../third_party/velopack-pas/src"/>
+      <OtherUnitFiles Value="compat;src;forms;../bindings;../third_party/velopack-pas/src;../third_party/libdbspec/bindings/pascal/src"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)"/>
     </SearchPaths>
     <Parsing>

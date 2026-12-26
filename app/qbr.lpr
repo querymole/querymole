@@ -18,7 +18,7 @@ uses
   QueryBrowserOptionPages, ApplicationDataModule,
   Sections, InstanceSections, Toolbar, RegExTextImporter, ColorTypes, ColorTools,
   UCEShared, UCEHighlighter, UniCodeEditor, UCEEditorKeyCommands, UniCodeConsole,
-  StringContainers, UCESQLHighlighter, MySQLResultSet, MySQLResultSetFieldViewer, MySQLResultSetControls, EditorTableVTEdit, EditorTableVTFKEdit, EditorTable, SQLErrorGrid, SchemataTreeView, SchemaSelection, EmbeddedWB, LexicalTools, SqlCmdPanel, ScriptPanel, TableDrag, QueryBrowser, UpdateCheck, Main, DevMenuSmoke{$IFNDEF MSWINDOWS}, QtStyle, AppFonts, Math{$ENDIF};
+  StringContainers, UCESQLHighlighter, MySQLResultSet, MySQLResultSetFieldViewer, MySQLResultSetControls, EditorTableVTEdit, EditorTableVTFKEdit, EditorTable, SQLErrorGrid, SchemataTreeView, SchemaSelection, EmbeddedWB, LexicalTools, SqlCmdPanel, ScriptPanel, TableDrag, QueryBrowser, UpdateCheck, DbSpecSupport, Main, DevMenuSmoke{$IFNDEF MSWINDOWS}, QtStyle, AppFonts, Math{$ENDIF};
 
 {$IFNDEF MSWINDOWS}
 procedure xmlInitParser; cdecl; external 'xml2';
@@ -143,6 +143,7 @@ begin
   {$ENDIF}
   // before anything else: Velopack handles the install/update/uninstall launches here (ADR-0018)
   StartupVelopack;
+  LoadDbSpec;   // libdbspec is optional; before the first connection is made (ADR-0058)
 
   Logger := TExceptionLogger.Create;
   Application.OnException := Logger.Handle;
