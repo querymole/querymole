@@ -30,6 +30,7 @@ the previous release. A place where the port differs from the original is a bug,
 | `app/images/` | the original's pictures with the MySQL logo replaced by the product name (ADR-0030), the About picture from the QueryMole artwork (ADR-0032); used instead of the originals by `build_resources.py` | **No, generated** by `tools/make_branding.sh` (committed) |
 | `assets/` | QueryMole artwork, full-size masters (`querymole-about.png`) | yes (replace the master, then run `make_branding.sh`) |
 | `third_party/velopack-pas` | git submodule: the Velopack binding (MIT, own project); `src/` is on the unit path (ADR-0018) | **No**, change it in its own repository |
+| `third_party/libdbspec` | git submodule: libdbspec (MPL-2.0, own project), the server knowledge library; `bindings/pascal/src` is on the unit path, the library is optional and loaded at run time (ADR-0058) | **No**, change it in its own repository |
 | `tools/` | generators, converter, `lfmview` (form viewer), analysis scripts | yes |
 | `tests/` | FPCUnit tests that run against real servers | yes |
 | `docs/adr/`, `ROADMAP.md` | decisions and plan | yes, see "Decisions" |
@@ -91,9 +92,11 @@ host. State and checklist: `docs/macos-setup.md`.
 ## Everyday commands
 
 ```bash
-git submodule update --init                      # once after cloning (third_party/velopack-pas)
+git submodule update --init                      # once after cloning (third_party/velopack-pas, libdbspec)
 ./build.sh [--backend] [--runtime] [--run args]   # build the application (see the script header)
 tools/package.sh [--velopack] [--no-build]       # release package in dist/ (version from VERSION, ADR-0014)
+tools/fetch-dbspec.sh <linux-x64|windows-x64> <dest>   # libdbspec library + bundle + licences from the pinned release
+                                                 #   (the packages call it; DBSPEC_LIBRARY/DBSPEC_BUNDLE name ready files)
 tools/package-appimage.sh [--no-build]           # Linux AppImage in dist/, run on the host (ADR-0027; needs podman, the
                                                  #   freepascal distrobox and tools/cache/appimagetool-x86_64.AppImage)
 tools/package-appimage.sh --velopack             # plus the self-updating AppImage and feed in dist/Releases-linux (ADR-0037;

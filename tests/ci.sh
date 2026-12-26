@@ -49,6 +49,14 @@ trap build_failed ERR
 
 trap - ERR
 
+# libdbspec next to the test program, where the binding and the tests look for it (ADR-0058); without it the profile
+# test is skipped, as the program runs without it
+if tools/fetch-dbspec.sh linux-x64 "$ROOT/tests/tmp/dbspec"; then
+  cp "$ROOT/tests/tmp/dbspec/libdbspec.so" "$ROOT/tests/tmp/dbspec/db-specs.json" "$ROOT/tests/bin/"
+else
+  echo "warning: no libdbspec, the profile test is skipped" >&2
+fi
+
 echo "== server matrix"
 # the self-tests write their reports below TMPDIR; inside the checkout both sides see them
 export TMPDIR="$ROOT/tests/tmp"

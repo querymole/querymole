@@ -76,6 +76,16 @@ Update mechanism
 Velopack (https://velopack.io, MIT) provides the installer and the update client library, used through
 velopack-pas (MIT, third_party/velopack-pas, a git submodule). See ADR-0018 and docs/licenses.md.
 
+Server knowledge
+----------------
+
+libdbspec (https://github.com/aurora/libdbspec, MPL-2.0) answers what is known about a server: its kind and version,
+capabilities, statement splitting and tokens. It is used through its Pascal binding (the units in
+third_party/libdbspec/bindings/pascal/src, compiled into the program; they stay under the MPL-2.0, file by file, the
+rest of the program under the GPL) and loaded at run time as libdbspec.so / dbspec.dll, which is optional. The
+database-specs bundle it reads (db-specs.json, MIT) ships next to it. The licence texts are in licenses/libdbspec/.
+See ADR-0058 and docs/licenses.md.
+
 Documentation
 -------------
 

@@ -129,6 +129,26 @@ else
   echo "warning: no velopack_libc.dll (set VELOPACK_LIBRARY or VELOPACK_PAS_RELEASE): updates are disabled in this package" >&2
 fi
 
+# libdbspec (ADR-0058): the library and the bundle next to the program, from the libdbspec release the submodule is
+# on (tools/fetch-dbspec.sh; DBSPEC_LIBRARY and DBSPEC_BUNDLE name ready files). Without them the package works as it
+# did before: QueryMole starts without libdbspec.
+if "$ROOT/tools/fetch-dbspec.sh" windows-x64 "$DIST/dbspec"; then
+  # dbspec.dll must need nothing but Windows' own libraries (a Rust windows-gnu build should not need the MinGW runtime)
+  extra=$(objdump -p "$DIST/dbspec/dbspec.dll" | awk '/DLL Name/ {print tolower($3)}' \
+    | grep -v -E '^(kernel32|ntdll|msvcrt|userenv|ws2_32|advapi32|bcryptprimitives|bcrypt|crypt32|ole32|oleaut32|shell32|user32|secur32|ncrypt|api-ms-win-.*)\.dll$' || true)
+  if [ -n "$extra" ]; then
+    echo "dbspec.dll needs more than Windows' own libraries: $extra" >&2
+    exit 1
+  fi
+  cp "$DIST/dbspec/dbspec.dll" "$DIST/dbspec/db-specs.json" "$APP/"
+  mkdir -p "$APP/licenses/libdbspec"
+  cp "$DIST/dbspec/licenses/"* "$APP/licenses/libdbspec/"
+  rm -rf "$DIST/dbspec"
+  echo "dbspec.dll | libdbspec (server knowledge, MPL-2.0), with db-specs.json from database-specs (MIT)" >> "$APP/THIRD-PARTY-DLLS.txt"
+else
+  echo "warning: no libdbspec (third_party/libdbspec is not on a release tag, or the download failed; set DBSPEC_LIBRARY and DBSPEC_BUNDLE): the package runs without it" >&2
+fi
+
 # Lazarus/FPC (statically linked): modified LGPL with linking exception for LCL, RTL and LazUtils; the
 # SynEdit, VirtualTrees and IpHtml units carry their own terms (docs/licenses.md).
 for f in COPYING.modifiedLGPL.txt COPYING.LGPL.txt COPYING.GPL.txt; do

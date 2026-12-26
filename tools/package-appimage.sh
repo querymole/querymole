@@ -108,6 +108,21 @@ mkdir -p "$APPDIR/licenses/fonts/wine-tahoma"
 cp "$ROOT/third_party/fonts/wine-tahoma/README.md" "$ROOT/third_party/fonts/wine-tahoma/LICENSE-LGPL-2.1.txt" "$APPDIR/licenses/fonts/wine-tahoma/"
 cp "$ROOT/docs/licenses.md" "$APPDIR/licenses/README-licenses.md"
 
+# libdbspec (ADR-0058): library and bundle in usr/bin, where the binding looks first; tools/fetch-dbspec.sh takes them
+# from the release the submodule is on (DBSPEC_LIBRARY and DBSPEC_BUNDLE name ready files). Without them the AppImage
+# works as before.
+if "$ROOT/tools/fetch-dbspec.sh" linux-x64 "$DIST/dbspec"; then
+  install -m 755 "$DIST/dbspec/libdbspec.so" "$APPDIR/usr/bin/libdbspec.so"
+  install -m 644 "$DIST/dbspec/db-specs.json" "$APPDIR/usr/bin/db-specs.json"
+  mkdir -p "$APPDIR/licenses/libdbspec"
+  cp "$DIST/dbspec/licenses/"* "$APPDIR/licenses/libdbspec/"
+  echo "usr/bin/libdbspec.so | libdbspec (server knowledge, MPL-2.0), with usr/bin/db-specs.json from database-specs (MIT)" \
+    >> "$APPDIR/THIRD-PARTY-LIBS.txt"
+else
+  echo "warning: no libdbspec (third_party/libdbspec is not on a release tag, or the download failed; set DBSPEC_LIBRARY and DBSPEC_BUNDLE): the AppImage runs without it" >&2
+fi
+rm -rf "$DIST/dbspec"
+
 echo "== packing"
 rm -f "$OUT"
 ARCH=x86_64 "$TOOL" --appimage-extract-and-run --no-appstream "$APPDIR" "$OUT"
