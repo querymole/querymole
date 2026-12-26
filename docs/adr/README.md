@@ -66,9 +66,10 @@ Related.
 | [0055](0055-version-numbers-from-1-0-0.md) | Version numbers from 1.0.0 on | Accepted |
 | [0056](0056-connection-character-set-utf8mb4.md) | The connection uses utf8mb4 | Accepted |
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
-| [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
+| [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0); decision 3 amended by ADR-0061 |
 | [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Accepted (first released with 1.0.0-rc.1) |
 | [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Accepted |
+| [0061](0061-libdbspec-accepted-editor-classifies-from-a-unit-boundary.md) | libdbspec: ADR-0058 accepted; highlighting and splitting classify again from a unit boundary, behind an equality gate | Proposed (after 1.0.0) |
 
 ## Numbering
 

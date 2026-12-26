@@ -2,7 +2,7 @@
 # ADR-0058 — Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL
 
 - Status: Proposed (for a release after 1.0.0: the feature freeze of ADR-0055 stands; the work is done on a branch
-  and merged after 1.0.0)
+  and merged after 1.0.0); decision 3 amended by ADR-0061 (editor API, source of the gate's cases)
 - Date: 2026-12-12
 - Deciders: Harald Lapp (project owner)
 

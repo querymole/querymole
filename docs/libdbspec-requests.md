@@ -62,11 +62,14 @@ the bundle's tests, not of the client.
   "built-in function" and "data type" (lists per engine and version) belong in database-specs, next to `keywords/`.
 - **Context where the lexer alone cannot decide:** a non-reserved word that is a function when followed by `(`; a
   keyword that is a name after `.`; `LIMIT` as keyword but `limit` as column where the engine allows it.
-- **Line-based and incremental use:** editors such as SynEdit re-highlight one line at a time with the state at the
+- ~~**Line-based and incremental use:** editors such as SynEdit re-highlight one line at a time with the state at the
   line's start (inside a block comment, a string, a dollar-quoted body, a `DELIMITER` mode). Offer
   `highlight(line, state_in) -> tokens, state_out` with an opaque, small, copyable state, and a function to
   recompute from a changed line until the state matches the old one. Alternatively tokens for a whole text with
-  stable output so the client can diff; the line-based form is what an editor needs.
+  stable output so the client can diff; the line-based form is what an editor needs.~~ **Superseded** (ADR-0061,
+  libdbspec ADR-0005): the context rules look at the whole statement, so the client keeps the classified tokens and
+  classifies again from the start of the unit that contains the change (`split_from`, `unit_at`, `highlight_from`,
+  ABI 0.8). A lexical-only `highlight_line` may be asked for later if the token cache proves too slow.
 - Acceptance: for each engine the token classes of a corpus of statements (all lexical features of the engine's
   spec) match expected lists; keyword lists are identical to what `dbspec_profile_keyword` answers.
 
