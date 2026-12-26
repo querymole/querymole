@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Experiment (branch spike/windows-qt6): build the Windows program with the Qt6 widgetset instead of Win32 and keep the
+# Branch qt6-everywhere: build the Windows program with the Qt6 widgetset instead of Win32 and keep the
 # result as a workflow artifact. Nothing is published. Not part of any release.
 #
 #   style:   set QBR_QT_STYLE=windows11 (or Fusion, windowsvista) in the environment before starting querymole.exe
-name: spike-windows-qt6
+name: windows-qt6
 
 on:
   push:
-    branches: ['spike/windows-qt6']
+    branches: ['qt6-everywhere']
   workflow_dispatch:
 
 permissions:
@@ -31,15 +31,23 @@ jobs:
           python-version: '3.12'
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64    # ADR-0060
           release: false
           update: false
           path-type: inherit
           install: >-
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-make mingw-w64-x86_64-pkgconf mingw-w64-x86_64-glib2 mingw-w64-x86_64-libxml2
-            mingw-w64-x86_64-pcre mingw-w64-x86_64-libmariadbclient mingw-w64-x86_64-libssh
-            mingw-w64-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-libmariadbclient mingw-w64-ucrt-x86_64-libssh mingw-w64-ucrt-x86_64-qt6-base
+
+      # PCRE1 is no longer packaged by MSYS2 (ADR-0060)
+      - name: Cache the PCRE source
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/pcre/pcre-8.45.tar.bz2
+          key: pcre-8.45
+      - name: Build PCRE 8.45
+        run: tools/windows/build-pcre.sh
 
       - name: Cache Lazarus
         id: lazarus
@@ -84,7 +92,7 @@ jobs:
         run: |
           set -e
           APP=dist/qt6
-          MINGW=/c/msys64/mingw64/bin
+          MINGW=/c/msys64/ucrt64/bin
           mkdir -p "$APP" && cp -r app/bin/. "$APP/"
           cp backend/build/*.dll "$APP/"
           cp /c/qt6pas/*.dll "$APP/"
