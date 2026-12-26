@@ -324,6 +324,11 @@ type
     procedure DockPnlIgnoreWMEraseBkGnd(var Msg: TMessage);
     procedure AnimPnlIgnoreWMEraseBkGnd(var Msg: TMessage);
     procedure DoQueryEditorChange;
+    procedure EditorSizerMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerDblClick(Sender: TObject);
+    procedure EditorSizerPaint(Sender: TObject);
     procedure RefreshQueryNavButtons;
 
     procedure DoUpperTabChange(Sender: TObject; PreviousSelectedTab: Integer; PreviousSelectedObj: TObject;
@@ -540,6 +545,12 @@ type
   private
     FSQLEditor: TSQLEditor;
     FEditorShift: Integer;   // Port: see SetupToolbars
+
+    // Port: the handle below the query editor (ADR-0062)
+    FEditorSizer: TPaintBox;
+    FEditorSizerDown: Boolean;
+    FEditorSizerStartHeight,
+    FEditorSizerStartY: Integer;
     FIsLoading: Boolean;
     FSQLTextChanging: Boolean;
     FCurrentCommandStart: TPoint;      // The line/column position in FSQLEditor of the beginning of the current command.
@@ -1031,6 +1042,8 @@ begin
     OnMouseMove := QueryEditorMouseMove;
     OnMouseUp := QueryEditorMouseUp;
     Content.OnChangeLine := OnQueryEditorLineChange;
+    // Port: new and removed lines are not "changed" lines, without this the editor grows only on the next key
+    OnChange := QueryEditorChange;
     OnCaretChange := EditCaretChange;
 
     DefaultStyle := TInactiveCommandStyle.Create;
@@ -1062,6 +1075,18 @@ begin
     Stroke.Key := VK_BACK;
     Stroke.Shift := [ssShift];
   end;
+
+  // Port: handle to make the query editor higher (ADR-0062)
+  FEditorSizer := TPaintBox.Create(Self);
+  FEditorSizer.Parent := QueryToolbarPnl;
+  FEditorSizer.SetBounds(FSQLEditor.Left, FSQLEditor.Top + FSQLEditor.Height, FSQLEditor.Width, 6);
+  FEditorSizer.Anchors := [akLeft, akTop, akRight];
+  FEditorSizer.Cursor := crVSplit;
+  FEditorSizer.OnMouseDown := EditorSizerMouseDown;
+  FEditorSizer.OnMouseMove := EditorSizerMouseMove;
+  FEditorSizer.OnMouseUp := EditorSizerMouseUp;
+  FEditorSizer.OnDblClick := EditorSizerDblClick;
+  FEditorSizer.OnPaint := EditorSizerPaint;
 
   FCurrentCommandStart.Y := -1;
   FCurrentCommandEnd.Y := -1;
@@ -2679,38 +2704,38 @@ end;
 procedure TQueryBrowserForm.DoQueryEditorChange;
 
 var
-  Lines: Integer;
+  Lines,
+  NewHeight: Integer;
 
 begin
   if not FIsLoading then
   begin
     // Recalculate height
-    if (not SQLEditorMaximized) and (
-      (FSQLEditor.Height <> FSQLEditor.Content.Count * FSQLEditor.LineHeight + 7) or
-      ((FSQLEditor.Content.Count > 10) and (FSQLEditor.Height <> 10 * FSQLEditor.LineHeight + 7))) then
+    if not SQLEditorMaximized then
     begin
-      if (FSQLEditor.Content.Count >= 3) and (FSQLEditor.Content.Count <= 10) then
-      begin
-        Lines := FSQLEditor.Content.Count;
-        FSQLEditor.ScrollBars := ssNone;
-      end
-      else
-        if (FSQLEditor.Content.Count > 10) then
-        begin
-          Lines := 10;
-          FSQLEditor.ScrollBars := ssVertical;
-        end
-        else
-        begin
-          Lines := 3;
-          FSQLEditor.ScrollBars := ssNone;
-        end;
+      // Three to ten lines, as the text needs. Add 4 pixels for the inner border above and below.
+      Lines := Max(3, Min(10, FSQLEditor.Content.Count));
+      NewHeight := Max(47, Min(200, Lines * FSQLEditor.LineHeight + 4));
 
-      // Add 4 pixels for the inner border above and below.
-      FSQLEditor.Height := Max(47, Min(200, Lines * FSQLEditor.LineHeight + 4));
-      QueryToolbarPnl.Height := FSQLEditor.Height + 9;
+      // Port: not below the height the handle was dragged to, at most half the window (ADR-0062)
+      NewHeight := Max(NewHeight, Min(ApplicationDM.Options.SQLEditorHeight, ClientHeight div 2));
+
+      FSQLEditor.Height := NewHeight;
+      if FSQLEditor.Content.Count > (NewHeight - 4) div FSQLEditor.LineHeight then
+        FSQLEditor.ScrollBars := ssVertical
+      else
+      begin
+        FSQLEditor.ScrollBars := ssNone;
+        // Port: Enter at the bottom scrolls before the editor has grown
+        FSQLEditor.TopLine := 1;
+      end;
+
+      QueryToolbarPnl.Height := NewHeight + 9;
       ToolbarPnl.Height := QueryToolbarPnl.Height +
         AdvancedQueryToolbarPnl.Height * Ord(ApplicationDM.Options.ShowAdvancedToolbar);
+
+      if Assigned(FEditorSizer) then
+        FEditorSizer.SetBounds(FSQLEditor.Left, FSQLEditor.Top + NewHeight, FSQLEditor.Width, 6);
     end;
 
     // Reset command indicators if the edit was just cleared.
@@ -2730,6 +2755,75 @@ begin
 
     // Refresh nav buttons, because the current query may have become different than the last
     RefreshQueryNavButtons;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: the handle below the query editor (ADR-0062)
+procedure TQueryBrowserForm.EditorSizerMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
+  X, Y: Integer);
+
+begin
+  if Button = mbLeft then
+  begin
+    FEditorSizerDown := True;
+    FEditorSizerStartHeight := FSQLEditor.Height;
+    FEditorSizerStartY := Mouse.CursorPos.Y;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+
+var
+  Wanted: Integer;
+
+begin
+  if FEditorSizerDown and (Mouse.CursorPos.Y <> FEditorSizerStartY) then
+  begin
+    Wanted := Min(FEditorSizerStartHeight + Mouse.CursorPos.Y - FEditorSizerStartY, ClientHeight div 2);
+    if Wanted <= 47 then
+      Wanted := 0;
+    ApplicationDM.Options.SQLEditorHeight := Wanted;
+    DoQueryEditorChange;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
+  X, Y: Integer);
+
+begin
+  FEditorSizerDown := False;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerDblClick(Sender: TObject);
+
+begin
+  FEditorSizerDown := False;
+  ApplicationDM.Options.SQLEditorHeight := 0;
+  DoQueryEditorChange;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerPaint(Sender: TObject);
+
+var
+  I, Left: Integer;
+
+begin
+  with FEditorSizer.Canvas do
+  begin
+    Brush.Color := TabBorderColor;
+    Left := (FEditorSizer.Width - 30) div 2;
+    for I := 0 to 7 do
+      FillRect(Rect(Left + I * 4, 2, Left + I * 4 + 2, 4));
   end;
 end;
 
@@ -6526,6 +6620,7 @@ begin
   if (SQLEditorMaximized <> FSQLEditorMaximized) then
   begin
     FSQLEditorMaximized := SQLEditorMaximized;
+    FEditorSizer.Visible := not FSQLEditorMaximized;
 
     //Keep Application Options in sync
     ApplicationDM.Options.MaximizeSQLEdit := FSQLEditorMaximized;

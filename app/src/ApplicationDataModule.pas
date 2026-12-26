@@ -99,6 +99,9 @@ type
     Embedded: Boolean;
 
     ShowAdvancedToolbar: Boolean;
+
+    // Port: height the query editor was dragged to, 0 = the original's (ADR-0062)
+    SQLEditorHeight: Integer;
   end;
 
   EMyxQueryBrowserLibError = class(EMyxLibraryError);
@@ -314,6 +317,7 @@ begin
   GlobalParametersAsStrings := '';
 
   ShowAdvancedToolbar := False;
+  SQLEditorHeight := 0;
 
 
   //------------------------------------------------------------
@@ -394,6 +398,9 @@ begin
                                         else
                                           if (CompareText(OptionName, 'ShowAdvancedToolbar') = 0) then
                                             ShowAdvancedToolbar := (OptionValue = '1')
+                                          else
+                                            if (CompareText(OptionName, 'SQLEditorHeight') = 0) then
+                                              SQLEditorHeight := StrToIntDef(OptionValue, 0)
 
 
                 end
@@ -533,6 +540,9 @@ begin
 
     AddParam(OptionGroup, 'ShowAdvancedToolbar',
       IntToStr(Ord(ShowAdvancedToolbar)));
+
+    AddParam(OptionGroup, 'SQLEditorHeight',
+      IntToStr(SQLEditorHeight));
 
 
 
