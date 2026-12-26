@@ -210,7 +210,7 @@ begin
   ControlStyle := ControlStyle + [csOpaque];
 
   // Set font according to user settings.
-  Font.Name := MyxCommonOptions.DefaultFontName;
+  Font.Name := UIFontName(MyxCommonOptions.DefaultFontName);
   Font.Height := MyxCommonOptions.DefaultFontHeight;
 
   FOnPageChange := nil;

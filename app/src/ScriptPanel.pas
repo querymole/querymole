@@ -1613,7 +1613,7 @@ begin
   NodeDataSize := SizeOf(TScriptMsg);
 
   Header.Options := Header.Options + [hoDblClickResize, hoVisible];
-  Header.Font.Name := OptionProvider.OptionAsString['DataFontName'];
+  Header.Font.Name := UIFontName(OptionProvider.OptionAsString['DataFontName']);
   Header.Font.Size := -8;
   Font.Name := OptionProvider.OptionAsString['CodeFontName'];
   Font.Height := OptionProvider.OptionAsInteger['CodeFontHeight'];
@@ -1818,7 +1818,7 @@ procedure TScriptErrorGridOld.OptionChanged;
 begin
   Font.Name := FOptionProvider.OptionAsString['CodeFontName'];
   Font.Height := FOptionProvider.OptionAsInteger['CodeFontHeight'];
-  Header.Font.Name := FOptionProvider.OptionAsString['DataFontName'];
+  Header.Font.Name := UIFontName(FOptionProvider.OptionAsString['DataFontName']);
   Header.Font.Size := -8;
 end;
 

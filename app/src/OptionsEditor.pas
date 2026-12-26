@@ -1250,11 +1250,14 @@ begin
       if (MYXCommonOptions.DataFontName <> '') and
         (DataFontLU.Items.IndexOf(MYXCommonOptions.DataFontName) = -1) then
         DataFontLU.Items.Add(MYXCommonOptions.DataFontName);
+      MarkBundledFonts(DefaultFontLU.Items, ['Tahoma']);
+      MarkBundledFonts(DataFontLU.Items, ['Tahoma']);
+      MarkBundledFonts(CodeFontLU.Items, ['Bitstream Vera Sans Mono']);
 
       DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf(
-        MYXCommonOptions.DefaultFontName);
+        FontListName(UIFontName(MYXCommonOptions.DefaultFontName)));
       if (DefaultFontLU.ItemIndex = -1) then
-        DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf('MS Sans Serif');
+        DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       // The font dialog only allows to pick fonts based on their font size, but we have its height here.
       // So we have to convert from height to size (assuming MM_TEXT as current DC mapping).
@@ -1262,17 +1265,17 @@ begin
       DefaultFontSizeLU.Text := FloatToStrF(FontSize, ffGeneral, 1, 3);
 
       DataFontLU.ItemIndex := DataFontLU.Items.IndexOf(
-        MYXCommonOptions.DataFontName);
+        FontListName(UIFontName(MYXCommonOptions.DataFontName)));
       if (DataFontLU.ItemIndex = -1) then
-        DataFontLU.ItemIndex := DataFontLU.Items.IndexOf('MS Sans Serif');
+        DataFontLU.ItemIndex := DataFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       FontSize := -MYXCommonOptions.DataFontHeight * 72 / GetDeviceCaps(Canvas.Handle, LOGPIXELSY);
       DataFontSizeLU.Text := FloatToStrF(FontSize, ffGeneral, 1, 3);
 
       CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf(
-        MYXCommonOptions.CodeFontName);
+        FontListName(UIFontName(MYXCommonOptions.CodeFontName)));
       if (CodeFontLU.ItemIndex = -1) then
-        CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf('MS Sans Serif');
+        CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       CodeFontWidthLU.Text := IntToStr(MYXCommonOptions.CodeFontWidth);
       FontSize := -MYXCommonOptions.CodeFontHeight * 72 / GetDeviceCaps(Canvas.Handle, LOGPIXELSY);
@@ -1381,7 +1384,7 @@ begin
     else
       MYXCommonOptions.PasswordStorageType := MYX_PASSWORD_STORAGE_TYPE(PasswordStorageTypeCBox.ItemIndex + 2);
 
-    MYXCommonOptions.DefaultFontName := DefaultFontLU.Text;
+    MYXCommonOptions.DefaultFontName := FontNameFromList(DefaultFontLU.Text);
 
     // The font dialog only allows to pick fonts based on their font size, but we have its height here.
     // So we have to convert from height to size (assuming MM_TEXT as current DC mapping).
@@ -1389,12 +1392,12 @@ begin
     MYXCommonOptions.DefaultFontHeight := -Round(FontSize * GetDeviceCaps(Canvas.Handle, LOGPIXELSY) / 72);
     MYXCommonOptionProvider.OptionAsInteger['DefaultFontHeight'] := MYXCommonOptions.DefaultFontHeight;
 
-    MYXCommonOptions.DataFontName := DataFontLU.Text;
+    MYXCommonOptions.DataFontName := FontNameFromList(DataFontLU.Text);
     FontSize := Abs(StrToFloatDef(DataFontSizeLU.Text, 11));
     MYXCommonOptions.DataFontHeight := -Round(FontSize * GetDeviceCaps(Canvas.Handle, LOGPIXELSY) / 72);
     MYXCommonOptionProvider.OptionAsInteger['DataFontHeight'] := MYXCommonOptions.DataFontHeight;
 
-    MYXCommonOptions.CodeFontName := CodeFontLU.Text;
+    MYXCommonOptions.CodeFontName := FontNameFromList(CodeFontLU.Text);
     MYXCommonOptionProvider.OptionAsString['CodeFontName'] := MYXCommonOptions.CodeFontName;
 
     MYXCommonOptions.CodeFontWidth := StrToIntDef(CodeFontWidthLU.Text, 8);
@@ -1471,11 +1474,11 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := DefaultFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(DefaultFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(DefaultFontSizeLU.Text, 8);
     if FontDialog.Execute then
     begin
-      NewIndex := DefaultFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := DefaultFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         DefaultFontLU.ItemIndex := NewIndex;
@@ -1500,11 +1503,11 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := DataFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(DataFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(DataFontSizeLU.Text, 8);
     if FontDialog.Execute then
     begin
-      NewIndex := DataFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := DataFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         DataFontLU.ItemIndex := NewIndex;
@@ -1529,12 +1532,12 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := CodeFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(CodeFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(CodeFontSizeLU.Text, 8);
     FontDialog.Font.Charset := FCodeFontCharset;
     if (FontDialog.Execute) then
     begin
-      NewIndex := CodeFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := CodeFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         CodeFontLU.ItemIndex := NewIndex;

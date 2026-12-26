@@ -75,6 +75,10 @@ type
   end;
 
 
+function UIFontName(const Name: String): String;   // Port: the bundled font for MS Sans Serif (Qt6)
+function FontListName(const Name: String): String;   // Port: marks the bundled fonts in font lists (Qt6)
+function FontNameFromList(const Item: String): String;
+procedure MarkBundledFonts(Items: TStrings; const Bundled: array of String);
 procedure InitForm(Form: TTntForm);
 procedure InitGlobalVars;
 procedure InitFrame(Frame: TTntFrame);
@@ -201,8 +205,106 @@ var
 implementation
 
 uses
-  TntWindows, Types, PNGTools{$IFNDEF MSWINDOWS}, Process{$ENDIF}{$IFNDEF LCLWIN32}, AppFonts{$ENDIF}{$IFDEF LCLQT6}, QtStyle{$ENDIF};
+  TntWindows, Types, PNGTools{$IFNDEF MSWINDOWS}, Process{$ENDIF}{$IFNDEF LCLWIN32}, AppFonts{$ENDIF}{$IFDEF LCLQT6}, QtStyle, TypInfo{$ENDIF};
 
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: the name under which a font is drawn. Under Qt6 "MS Sans Serif" (the original's default, still what the forms
+// and the options file say) stands for the Tahoma that ships with the program: each platform otherwise picks a
+// replacement of its own.
+function UIFontName(const Name: String): String;
+
+begin
+  Result := Name;
+  {$IFDEF LCLQT6}
+  if TahomaFontAvailable and SameText(Name, 'MS Sans Serif') then
+    Result := 'Tahoma';
+  {$ENDIF}
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: the fonts that ship with the program say so in the font lists of the options (ADR-0061). Only the list entry
+// carries the mark; the options file keeps the plain family name.
+function BundledMark: String;
+
+begin
+  Result := ' (' + _('bundled') + ')';
+end;
+
+function FontListName(const Name: String): String;
+
+begin
+  Result := Name;
+  {$IFDEF LCLQT6}
+  if (SameText(Name, 'Tahoma') and BundledTahomaLoaded) or SameText(Name, 'Bitstream Vera Sans Mono') then
+    Result := Name + BundledMark;
+  {$ENDIF}
+end;
+
+function FontNameFromList(const Item: String): String;
+
+begin
+  Result := Item;
+  if (Length(Result) > Length(BundledMark)) and
+    (Copy(Result, Length(Result) - Length(BundledMark) + 1, Length(BundledMark)) = BundledMark) then
+    SetLength(Result, Length(Result) - Length(BundledMark));
+end;
+
+// Bundled: the families this list has to offer. MS Sans Serif leaves the list: it would be drawn as Tahoma anyway
+// (UIFontName).
+procedure MarkBundledFonts(Items: TStrings; const Bundled: array of String);
+
+var
+  I, Index: Integer;
+
+begin
+  {$IFDEF LCLQT6}
+  if TahomaFontAvailable then
+  begin
+    Index := Items.IndexOf('MS Sans Serif');
+    if Index >= 0 then
+      Items.Delete(Index);
+  end;
+  for I := 0 to High(Bundled) do
+  begin
+    Index := Items.IndexOf(Bundled[I]);
+    if Index >= 0 then
+      Items.Delete(Index);
+    Items.Add(FontListName(Bundled[I]));
+  end;
+  {$ENDIF}
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+{$IFDEF LCLQT6}
+// Port: the controls with a font of their own (labels, tree headers) that name MS Sans Serif, see UIFontName.
+procedure ReplaceFormFonts(Root: TComponent);
+
+  procedure Replace(Instance: TObject);
+  var
+    Font: TObject;
+  begin
+    if (Instance = nil) or not IsPublishedProp(Instance, 'Font') then
+      Exit;
+    Font := GetObjectProp(Instance, 'Font');
+    if (Font is TFont) and SameText(TFont(Font).Name, 'MS Sans Serif') then
+      TFont(Font).Name := UIFontName(TFont(Font).Name);
+  end;
+
+var
+  I: Integer;
+
+begin
+  Replace(Root);
+  if IsPublishedProp(Root, 'Header') and (PropType(Root, 'Header') = tkClass) then
+    Replace(GetObjectProp(Root, 'Header'));
+  for I := 0 to Root.ComponentCount - 1 do
+    ReplaceFormFonts(Root.Components[I]);
+end;
+{$ENDIF}
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -426,6 +528,9 @@ begin
       end;
   end;
 
+  {$IFDEF LCLQT6}
+  ReplaceFormFonts(Form);   // Port: before anything measures a caption
+  {$ENDIF}
   AdjustGroupBoxes(Form);
   KeepRightEdgeOfLabels(Form);
   {$IFDEF LCLQT6}

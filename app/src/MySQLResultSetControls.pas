@@ -830,8 +830,8 @@ begin
   //Create RS Grid
   RSGrid := TMySQLRSGrid.Create(self);
   RSGrid.Parent := self;
-  RSGrid.Font.Name := MYXCommonOptions.DataFontName;
-  RSGrid.Header.Font.Name := MYXCommonOptions.DataFontName;
+  RSGrid.Font.Name := UIFontName(MYXCommonOptions.DataFontName);
+  RSGrid.Header.Font.Name := UIFontName(MYXCommonOptions.DataFontName);
   RSGrid.Align := alClient;
   RSGrid.OnEnter := DoChildControlEnter;
 
@@ -844,8 +844,8 @@ begin
   //Create RS Error Grid
   RSErrorGrid := TMySQLRSErrorGrid.Create(self);
   RSErrorGrid.Parent := self;
-  RSErrorGrid.Font.Name := MYXCommonOptions.DataFontName;
-  RSErrorGrid.Header.Font.Name := MYXCommonOptions.DataFontName;
+  RSErrorGrid.Font.Name := UIFontName(MYXCommonOptions.DataFontName);
+  RSErrorGrid.Header.Font.Name := UIFontName(MYXCommonOptions.DataFontName);
   RSErrorGrid.OnEnter := DoChildControlEnter;
 end;
 
@@ -1007,7 +1007,7 @@ begin
   NodeDataSize := SizeOf(TRSRowData);
 
   Header.Options := Header.Options + [hoDblClickResize, hoVisible];
-  Font.Name := MYXCommonOptions.DataFontName;
+  Font.Name := UIFontName(MYXCommonOptions.DataFontName);
   Font.Height := MYXCommonOptions.DataFontHeight;
   DefaultNodeHeight := Round(1.7 * Abs(MYXCommonOptions.DataFontHeight));
   Header.Font := Font;
@@ -3030,7 +3030,7 @@ begin
       NodeData.FriendlyLinebreaksCaptions := nil;
     end;
 
-    Font.Name := MYXCommonOptions.DataFontName;
+    Font.Name := UIFontName(MYXCommonOptions.DataFontName);
     Font.Height := MYXCommonOptions.DataFontHeight;
     DefaultNodeHeight := Round(1.7 * Abs(MYXCommonOptions.DataFontHeight));
     Header.Font := Font;

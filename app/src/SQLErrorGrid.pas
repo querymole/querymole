@@ -72,7 +72,7 @@ type
 implementation
 
 uses
-  Math, PNGTools, TntClipbrd;
+  Math, PNGTools, TntClipbrd, AuxFuncs;
   
 type
   PScriptError = ^TScriptError;
@@ -373,7 +373,7 @@ procedure TSQLErrorGrid.UpdateFontsAndHeights;
 begin
   Font.Name := FOptionProvider.OptionAsString['CodeFontName'];
   Font.Height := FOptionProvider.OptionAsInteger['CodeFontHeight'];
-  Header.Font.Name := FOptionProvider.OptionAsString['DataFontName'];
+  Header.Font.Name := UIFontName(FOptionProvider.OptionAsString['DataFontName']);
   Header.Font.Size := -12;
 
   Canvas.Font := Font;
