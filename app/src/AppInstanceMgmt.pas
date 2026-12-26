@@ -40,6 +40,10 @@ procedure BuildRegisterApplicationMenuItems(MenuItem: TTntMenuItem);
 
 implementation
 
+{$IFDEF LCLQT6}{$IFDEF MSWINDOWS}
+uses qt6, qtwidgets;
+{$ENDIF}{$ENDIF}
+
 {$IFDEF MSWINDOWS}
 const
   // Port: the original shared 'MySQLGuiInstanceManagement' with MySQL Administrator. Its record holds a THandle, which
@@ -58,7 +62,8 @@ function AppWindow(App: TApplication): THandle;
 
 begin
   if Assigned(App.MainForm) then
-    Result := App.MainForm.Handle
+    // Port: under Qt the LCL's handle is a wrapper object, not the window (ADR-0061)
+    Result := {$IFDEF LCLQT6}THandle(QWidget_winId(TQtWidget(App.MainForm.Handle).Widget)){$ELSE}App.MainForm.Handle{$ENDIF}
   else
     Result := App.Handle;
 end;

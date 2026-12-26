@@ -10,7 +10,8 @@
 # Windows needs Lazarus in C:\lazarus and MSYS2 UCRT64 in C:\msys64 (ADR-0060); Linux needs the
 # "freepascal" container from tools/distrobox-setup.sh (see AGENTS.md); macOS needs Homebrew and Lazarus
 # (tools/macos-setup.sh, docs/macos-setup.md). The widgetset can be chosen with QBR_WIDGETSET (Linux:
-# qt6|qt5, default qt6 (ADR-0044; GTK2 was removed after 0.1.0-alpha.9); macOS: default cocoa); QBR_BACKEND_BUILD names another
+# qt6|qt5, default qt6 (ADR-0044; GTK2 was removed after 0.1.0-alpha.9); Windows: qt6|win32, default qt6 (ADR-0061);
+# macOS: default cocoa); QBR_BACKEND_BUILD names another
 # backend build directory (tools/package-appimage.sh links against the one built in the older container).
 # macOS only: LAZARUS_DIR (default /Applications/Lazarus), HOMEBREW_PREFIX (default /opt/homebrew),
 # QBR_FPC_OPTS (extra compiler options, appended to the ones below).
@@ -32,8 +33,9 @@ if [ "$windows" = 1 ]; then
   EXE=querymole.exe
   export PATH="$MINGW:$BACKEND_BUILD:$LAZARUS:$PATH"
   LAZBUILD=("$LAZARUS/lazbuild.exe" --lazarusdir="$(cygpath -m "$LAZARUS")")
-  # spike/windows-qt6: QBR_WIDGETSET=qt6 builds the Windows program with Qt6 (libQt6Pas.dll and Qt on PATH)
-  if [ -n "${QBR_WIDGETSET:-}" ]; then LAZBUILD+=("--ws=$QBR_WIDGETSET"); fi
+  # Qt6 as on the other platforms (ADR-0061); win32 still builds
+  WIDGETSET="${QBR_WIDGETSET:-qt6}"
+  LAZBUILD+=("--ws=$WIDGETSET")
 elif [ "$macos" = 1 ]; then
   BREW="${HOMEBREW_PREFIX:-/opt/homebrew}"
   LAZARUS="${LAZARUS_DIR:-/Applications/Lazarus}"
@@ -101,6 +103,13 @@ if [ "$do_runtime" = 1 ]; then
   echo "== resources and runtime files"
   "$PYTHON" "$ROOT/tools/build_resources.py"
   "$PYTHON" "$ROOT/tools/prepare_runtime.py"
+fi
+
+# libQt6Pas next to the program; Qt itself comes from MSYS2 on PATH (tools/package.sh ships it)
+if [ "$windows" = 1 ] && [ "$WIDGETSET" = qt6 ]; then
+  "$ROOT/tools/windows/build-qt6pas.sh"
+  mkdir -p "$ROOT/app/bin"
+  cp "$ROOT/tools/cache/qt6pas-win/Qt6Pas6.dll" "$ROOT/app/bin/"
 fi
 
 echo "== version"
