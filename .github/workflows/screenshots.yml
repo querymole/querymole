@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Screenshots of every window reachable without a server, on Windows, Linux and macOS, and their comparison
+# (ADR-0061). The artifact "comparison" holds the pictures side by side; the table is in the job summary.
+name: screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qt6-everywhere']
+    paths-ignore: ['docs/**', '**.md']
+
+permissions:
+  contents: read
+
+env:
+  LAZARUS_INSTALLER: https://downloads.sourceforge.net/project/lazarus/Lazarus%20Windows%2064%20bits/Lazarus%204.8/lazarus-4.8-fpc-3.2.2-win64.exe
+  LAZARUS_MACOS: https://downloads.sourceforge.net/project/lazarus/Lazarus%20macOS%20aarch64/Lazarus%204.8
+  LAZARUS_MACOS_ZIP: lazarus-darwin-aarch64-4.8.zip
+  FPC_MACOS_DMG: fpc-3.2.4rc1a.intelarm64-macosx.dmg
+jobs:
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # the runner's preinstalled MSYS2 is C:\msys64, where tools/package.sh and build.sh expect it
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64    # ADR-0060: MINGW64 lost libmariadbclient in late 2026
+          release: false
+          update: false
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-libxml2 mingw-w64-ucrt-x86_64-libmariadbclient mingw-w64-ucrt-x86_64-libssh
+            mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-make
+
+      # PCRE1 is no longer packaged by MSYS2 (ADR-0060); the source tarball is cached, the build takes seconds
+      - name: Cache the PCRE source
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/pcre/pcre-8.45.tar.bz2
+          key: pcre-8.45
+      - name: Build PCRE 8.45
+        run: tools/windows/build-pcre.sh
+      - name: Cache Lazarus
+        id: lazarus
+        uses: actions/cache@v5
+        with:
+          path: C:\lazarus
+          key: lazarus-4.8-fpc-3.2.2-win64
+      - name: Install Lazarus 4.8 to C:\lazarus
+        if: steps.lazarus.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri $env:LAZARUS_INSTALLER -OutFile lazarus-setup.exe -UserAgent 'Wget'
+          Start-Process -Wait -FilePath .\lazarus-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/DIR=C:\lazarus'
+          if (-not (Test-Path C:\lazarus\lazbuild.exe)) { throw 'Lazarus installation failed' }
+
+      - name: Build and package
+        run: tools/package.sh
+      # the packaged program with nothing but Windows on PATH, so a missing library shows here
+      - name: Screenshots
+        run: |
+          py="$(command -v python)"
+          PATH=/c/Windows/System32:/c/Windows "$py" tools/screenshots.py dist/app/querymole.exe shots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots-windows
+          if-no-files-found: error
+          path: shots/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-windows
+          if-no-files-found: error
+          path: dist/QueryMole-*-win64.zip
+
+  linux:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      # the packages of tests/ci/Containerfile
+      - name: Install the toolchain
+        run: |
+          dnf -y install git fpc lazarus lazarus-lcl-qt6 gcc gcc-c++ cmake ninja-build pkgconf-pkg-config \
+            glib2-devel libxml2-devel pcre-devel mariadb-connector-c-devel libssh-devel python3 \
+            python-unversioned-command mingw64-binutils mingw64-cpp xorg-x11-server-Xvfb xorg-x11-xauth \
+            dejavu-sans-fonts procps-ng which
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -S backend -B backend/build-linux -G Ninja
+          cmake --build backend/build-linux
+          ./build.sh --runtime
+      - name: Screenshots
+        run: |
+          LD_LIBRARY_PATH=backend/build-linux QT_QPA_PLATFORM=xcb xvfb-run -a -s '-screen 0 1280x1024x24' \
+            python3 tools/screenshots.py app/bin/querymole shots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots-linux
+          if-no-files-found: error
+          path: shots/
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true    # velopack-pas: UpdateCheck needs its units even without the native library
+      - name: Install the Homebrew packages
+        run: brew install cmake ninja pkgconf glib libxml2 pcre mariadb-connector-c libssh mingw-w64 qtbase
+
+      - name: Cache the Lazarus downloads
+        id: lazarus
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/lazarus-macos
+          key: lazarus-4.8-fpc-3.2.4rc1a-macos-aarch64
+      - name: Download Lazarus 4.8 and FPC
+        if: steps.lazarus.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools/cache/lazarus-macos
+          curl -fsSL -A Wget -o "tools/cache/lazarus-macos/$FPC_MACOS_DMG" "$LAZARUS_MACOS/$FPC_MACOS_DMG"
+          curl -fsSL -A Wget -o "tools/cache/lazarus-macos/$LAZARUS_MACOS_ZIP" "$LAZARUS_MACOS/$LAZARUS_MACOS_ZIP"
+      # the FPC package installs to /usr/local; Lazarus is a self-contained folder (docs/macos-setup.md)
+      - name: Install Lazarus 4.8 to /Applications/Lazarus
+        run: |
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "tools/cache/lazarus-macos/$FPC_MACOS_DMG"
+          sudo installer -pkg "$(find "$mnt" -maxdepth 2 -name '*.pkg' | head -1)" -target /
+          hdiutil detach "$mnt"
+          ditto -x -k "tools/cache/lazarus-macos/$LAZARUS_MACOS_ZIP" "$RUNNER_TEMP/lazarus-zip"
+          sudo mv "$RUNNER_TEMP/lazarus-zip/lazarus" /Applications/Lazarus
+          sudo chown -R "$(id -u)" /Applications/Lazarus
+          xattr -cr /Applications/Lazarus
+          fpc -iTP -iTO
+
+      # libQt6Pas takes a while to build; it depends on the Lazarus binding sources and on Homebrew's Qt
+      - name: Cache the libQt6Pas build
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/qt6pas
+          key: qt6pas-macos-lazarus-4.8-qt-${{ runner.os }}-${{ hashFiles('tools/package-macos.sh') }}
+
+      - name: Build and package
+        run: tools/package-macos.sh
+
+      - name: Screenshots
+        run: python3 tools/screenshots.py dist/QueryMole.app/Contents/MacOS/querymole shots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots-macos
+          if-no-files-found: error
+          path: shots/
+
+  compare:
+    needs: [windows, linux, macos]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: shots-*
+          path: in
+      - name: Compare
+        run: |
+          for p in windows linux macos; do mkdir -p "in/$p"; [ -d "in/shots-$p" ] && cp -r "in/shots-$p/." "in/$p/"; done
+          python3 -m pip install --quiet pillow
+          python3 tools/compare_screenshots.py in comparison
+      - uses: actions/upload-artifact@v6
+        with:
+          name: comparison
+          if-no-files-found: error
+          path: comparison/
