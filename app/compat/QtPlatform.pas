@@ -15,6 +15,9 @@ unit QtPlatform;
 // inch of the fonts are fixed elsewhere (QtStyle: AA_Use96Dpi); QT_FONT_DPI would not do, since on macOS, which counts
 // 72, it scales the whole user interface by 96/72.
 //
+// Dark mode: the program is light only (unit QtStyle). On a Windows set to dark, Fusion drew check boxes without a
+// frame although the palette is set; darkmode=0 keeps the platform plugin from following the desktop.
+//
 // A variable the user has set is not overwritten.
 
 interface
@@ -46,7 +49,7 @@ end;
 initialization
   SetDefault('QT_SCALE_FACTOR_ROUNDING_POLICY', 'PassThrough');
   {$IFDEF MSWINDOWS}
-  SetDefault('QT_QPA_PLATFORM', 'windows:fontengine=freetype');
+  SetDefault('QT_QPA_PLATFORM', 'windows:fontengine=freetype:darkmode=0');
   {$ENDIF}
   {$IFDEF DARWIN}
   SetDefault('QT_QPA_PLATFORM', 'cocoa:fontengine=freetype');
