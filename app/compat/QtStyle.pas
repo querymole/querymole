@@ -134,6 +134,9 @@ begin
     Family := 'Tahoma';
     QFont_setFamily(Font, @Family);
     QFont_setPixelSize(Font, 11);
+    // glyphs are hinted vertically only, as fontconfig sets it on Linux: FreeType on Windows would also hint them
+    // horizontally, which made texts a few percent wider there; fonts created later start from this one
+    QFont_setHintingPreference(Font, QFontPreferVerticalHinting);
     QApplication_setFont(Font);    // without a class name: replaces the platform's per class fonts too
   finally
     QFont_Destroy(Font);
