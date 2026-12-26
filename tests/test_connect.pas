@@ -6,7 +6,7 @@ unit test_connect;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, myx_types, myx_util_public_interface, myx_public_interface;
+  Classes, SysUtils, fpcunit, testregistry, myx_types, myx_util_public_interface, myx_public_interface, DbSpec, DbSpec.Types, DbSpecSupport;
 
 type
   TConnectTest = class(TTestCase)
@@ -17,6 +17,7 @@ type
     procedure TestInterfaceVersion;
     procedure TestConnectAndSelectVersion;
     procedure TestDetectedVersionMatchesServer;
+    procedure TestDetectedProfileMatchesServer;
     procedure TestWrongPasswordFails;
     procedure TestMissingSchemaStillConnects;
     procedure TestUnreachableHostWaitsOnce;
@@ -126,6 +127,42 @@ begin
       StrToInt(Parts[0]), StrToInt(Parts[1]), StrToInt(Parts[2])));
     AssertEquals('not later than the next major', 0, mysql_version_is_later_or_equal_than(My,
       StrToInt(Parts[0]) + 1, 0));
+  finally
+    myx_mysql_close(My);
+  end;
+end;
+
+// libdbspec's detection (ADR-0058) must name the server's kind and the version Connector/C reports. Needs libdbspec and
+// db-specs.json (DBSPEC_LIBRARY, DBSPEC_BUNDLE, or next to the test program); skipped without them, as the program is.
+procedure TConnectTest.TestDetectedProfileMatchesServer;
+var
+  Conn: MYX_USER_CONNECTION;
+  My: PMYSQL;
+  Found: TDbDetected;
+  Version, Expected: string;
+begin
+  LoadDbSpec;
+  if Specs = nil then
+  begin
+    Ignore('libdbspec or db-specs.json not available');
+    Exit;
+  end;
+  FillConnection(Conn, Env('QBR_TEST_USER', 'root'), Env('QBR_TEST_PASSWORD', 'qbr-test'),
+    Env('QBR_TEST_HOST', '127.0.0.1'));
+  My := myx_mysql_init;
+  AssertNotNull('myx_mysql_init', My);
+  try
+    AssertEquals('connect (' + myx_mysql_error(My) + ')', 0, myx_connect_to_instance(@Conn, My));
+    Found := DetectServer(My);
+    Version := myx_get_mysql_full_version(My);
+    AssertTrue('a server was detected (server: ' + Version + ')', Found.Found);
+    Expected := Format('%d.%d.%d', [myx_get_mysql_major_version(My), myx_get_mysql_minor_version(My),
+      myx_get_mysql_release(My)]);
+    AssertTrue('engine is mysql or mariadb: ' + Found.Engine, (Found.Engine = 'mysql') or (Found.Engine = 'mariadb'));
+    AssertEquals('MariaDB is named as such (server: ' + Version + ')', Pos('MariaDB', Version) > 0,
+      Found.Engine = 'mariadb');
+    AssertEquals('version (server: ' + Version + ')', Expected,
+      Format('%d.%d.%d', [Found.Major, Found.Minor, Found.Patch]));
   finally
     myx_mysql_close(My);
   end;

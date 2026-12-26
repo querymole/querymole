@@ -6,7 +6,7 @@ interface
 
 uses
   gnugettext, SysUtils, Options, AuxFuncs, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Forms, Controls, About,
-  TntSystem;
+  TntSystem, DbSpecSupport;
 
 {$include Consts.ini}
 {$include RevivalInfo.inc}
@@ -254,7 +254,7 @@ function CreateAboutForm(Caption: WideString; Version: WideString; Credits: Wide
 
 var
   W, Grow, I: Integer;
-  BasedOnLbl, Heading: TLabel;
+  BasedOnLbl, DbSpecLbl, Heading: TLabel;
   Toggle: TAboutCreditsToggle;
 
 begin
@@ -332,6 +332,17 @@ begin
     _('terms. It comes with NO WARRANTY.') + LineEnding +
     StringReplace(RevivalProjectUrl, 'https://', '', []) + LineEnding +
     _('Not affiliated with Oracle.');
+  // Which server knowledge is in use, so that a missing library can be diagnosed without a trace (ADR-0058). Its own
+  // line below the licence text, apart from the original's copyright: libdbspec is a separate project (MPL-2.0).
+  DbSpecLbl := TLabel.Create(Result);
+  DbSpecLbl.Parent := Result;
+  DbSpecLbl.Transparent := True;
+  DbSpecLbl.Font := Result.LicenceLbl.Font;
+  DbSpecLbl.Font.Color := Result.LicenceLbl.Font.Color;
+  DbSpecLbl.Left := AboutColLeft;
+  DbSpecLbl.Top := Result.LicenceLbl.Top + WrappedTextHeight(Result.LicenceLbl.Font, Result.LicenceLbl.Caption,
+    Result.LicenceLbl.Width) + 8;
+  DbSpecLbl.Caption := DbSpecStatusLine;
 end;
 
 // -----------------------------------------------------------------------------

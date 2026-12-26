@@ -143,6 +143,7 @@ begin
   {$ENDIF}
   // before anything else: Velopack handles the install/update/uninstall launches here (ADR-0018)
   StartupVelopack;
+  DbSpecTrace := Trace;
   LoadDbSpec;   // libdbspec is optional; before the first connection is made (ADR-0058)
 
   Logger := TExceptionLogger.Create;
@@ -195,6 +196,13 @@ begin
     else if ParamStr(I) = '--shot-ssh' then
     begin
       RunSSHDialogScreenshot(ParamStr(I + 1));
+      Exit;
+    end
+    else if ParamStr(I) = '--shot-about' then
+    begin
+      ApplicationDM := TApplicationDM.Create(nil);
+      ApplicationDM.LoadOptions;
+      RunAboutScreenshot(ParamStr(I + 1));
       Exit;
     end
     else if ParamStr(I) = '--shot-update-question' then

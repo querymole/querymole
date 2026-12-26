@@ -11,7 +11,7 @@
 # that sees the servers' ports and this checkout at the same path (tests/ci.sh); the servers still run here.
 #
 # Prerequisites: backend built (backend/build-linux), tests built (tests/bin/qbr_tests):
-#   fpc -Fubindings -Fuapp/compat -Fuapp/src -Flbackend/build-linux -FUtests/lib -FEtests/bin \
+#   fpc -Fubindings -Fuapp/compat -Fuapp/src -Futhird_party/libdbspec/bindings/pascal/src -Flbackend/build-linux -FUtests/lib -FEtests/bin \
 #     -Fu/usr/lib64/fpc/<version>/units/x86_64-linux/fcl-fpcunit tests/qbr_tests.lpr
 set -uo pipefail
 

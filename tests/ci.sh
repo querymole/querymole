@@ -42,7 +42,7 @@ trap build_failed ERR
   readelf -d app/bin/querymole | grep -q "libQt6Pas" || { echo "Qt6 build failed" >&2; exit 1; }
   units=$(ls -d /usr/lib64/fpc/*/units/x86_64-linux/fcl-fpcunit | head -1)
   mkdir -p tests/lib tests/bin
-  fpc -Fubindings -Fuapp/compat -Fuapp/src -Flbackend/build-linux -FUtests/lib -FEtests/bin -Fu"$units" \
+  fpc -Fubindings -Fuapp/compat -Fuapp/src -Futhird_party/libdbspec/bindings/pascal/src -Flbackend/build-linux -FUtests/lib -FEtests/bin -Fu"$units" \
     tests/qbr_tests.lpr 2>&1 | grep -E -i "error|fatal|lines compiled" || true
   test -x tests/bin/qbr_tests || { echo "the tests did not build" >&2; exit 1; }
 ' 2>&1 | tee "$BUILD_LOG"

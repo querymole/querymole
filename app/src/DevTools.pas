@@ -24,6 +24,7 @@ interface
 procedure Trace(const Msg: String);
 procedure EnsureMainForm;
 procedure CaptureWindowToPng(Wnd: TObject; const FileName: String);
+procedure RunAboutScreenshot(const FileName: String);
 procedure RunConnectDialogScreenshot(const FileName: String);
 procedure RunOptionsScreenshot(const FileBase: String);
 procedure RunSSHDialogScreenshot(const FileName: String);
@@ -35,7 +36,7 @@ implementation
 
 uses
   {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, SysUtils, Forms, Graphics, Controls, MySQLConnection, ConnectToInstance, Options,
-  OptionsEditor, SSHTunnelDialog, ConnectionTest,
+  OptionsEditor, SSHTunnelDialog, ConnectionTest, CommonFuncs, About,
   myx_types, myx_util_public_interface, myx_public_interface;
 
 {$IFDEF MSWINDOWS}
@@ -174,6 +175,24 @@ begin
     Bmp.Free;
   end;
   {$ENDIF}
+end;
+
+procedure RunAboutScreenshot(const FileName: String);
+var
+  F: TAboutForm;
+begin
+  EnsureMainForm;
+  F := CreateAboutForm(RevivalProductName, AboutVersionText, AboutCreditsText);
+  try
+    F.Position := poDesigned;
+    F.Left := 40;
+    F.Top := 40;
+    F.Show;
+    Application.ProcessMessages;
+    CaptureWindowToPng(F, FileName);
+  finally
+    F.Free;
+  end;
 end;
 
 procedure RunConnectDialogScreenshot(const FileName: String);

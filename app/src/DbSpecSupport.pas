@@ -8,9 +8,13 @@ unit DbSpecSupport;
 interface
 
 uses
-  DbSpec, myx_types;
+  DbSpec, DbSpec.Types, myx_types;
+
+type
+  TDbSpecTraceProc = procedure(const Msg: String);
 
 var
+  DbSpecTrace: TDbSpecTraceProc;   // set by the program (DevTools.Trace); tests leave it nil
   Specs: TDbSpecs;   // nil if libdbspec or db-specs.json is not available
 
 // Called once at program start. Never raises.
@@ -18,16 +22,24 @@ procedure LoadDbSpec;
 // The profile of the server behind an open connection (detection runs the queries the library names, read-only
 // ones only). Returns nil if libdbspec is not loaded or the server is not recognised; the caller frees it.
 function DetectProfile(MySQL: PMYSQL): TDbProfile;
-// One line for the About dialog: "libdbspec 0.2.0, bundle format 8" or "not loaded".
+// The same detection without the profile: engine and version (Found is False if there is no answer).
+function DetectServer(MySQL: PMYSQL): TDbDetected;
+// One line for the About dialog: "libdbspec 0.2.0 (MPL-2.0), bundle format 8" or "libdbspec: not loaded".
 function DbSpecStatusLine: String;
 
 implementation
 
 uses
-  SysUtils, DbSpec.Native, DbSpec.Types, DevTools, myx_util_public_interface, myx_public_interface;
+  SysUtils, DbSpec.Native, myx_util_public_interface, myx_public_interface;
 
 var
-  StatusLine: String = 'not loaded';
+  StatusLine: String = 'libdbspec: not loaded';
+
+procedure Trace(const Msg: String);
+begin
+  if Assigned(DbSpecTrace) then
+    DbSpecTrace(Msg);
+end;
 
 // Only statements that cannot write are run for detection (ADR-0058, decision 2).
 function IsReadOnlyStatement(const Sql: String): Boolean;
@@ -68,14 +80,13 @@ begin
   end;
 end;
 
-function DetectProfile(MySQL: PMYSQL): TDbProfile;
+function DetectServer(MySQL: PMYSQL): TDbDetected;
 var
   Queries: TDbDetectionQueryArray;
   Answers: array of TDbValue;
   I: Integer;
-  Found: TDbDetected;
 begin
-  Result := nil;
+  Result := Default(TDbDetected);
   if (Specs = nil) or (MySQL = nil) then
     Exit;
   try
@@ -91,20 +102,33 @@ begin
         Trace('libdbspec: detection query refused (not read-only): ' + Queries[I].Sql);
         Answers[I] := DbNull;
       end;
-    Found := Specs.Detect('mysql', Answers);
-    if not Found.Found then
-    begin
+    Result := Specs.Detect('mysql', Answers);
+    if Result.Found then
+      Trace(Format('libdbspec: detected %s %d.%d.%d', [Result.Engine, Result.Major, Result.Minor, Result.Patch]))
+    else
       Trace('libdbspec: server not recognised');
-      Exit;
-    end;
-    Result := Specs.NewProfile(Found.Engine, Found.Major, Found.Minor, Found.Patch);
-    Trace(Format('libdbspec: detected %s %d.%d.%d', [Found.Engine, Found.Major, Found.Minor, Found.Patch]));
   except
     on E: Exception do
     begin
       Trace('libdbspec: detection failed: ' + E.Message);
-      FreeAndNil(Result);
+      Result := Default(TDbDetected);
     end;
+  end;
+end;
+
+function DetectProfile(MySQL: PMYSQL): TDbProfile;
+var
+  Found: TDbDetected;
+begin
+  Result := nil;
+  Found := DetectServer(MySQL);
+  if not Found.Found then
+    Exit;
+  try
+    Result := Specs.NewProfile(Found.Engine, Found.Major, Found.Minor, Found.Patch);
+  except
+    on E: Exception do
+      Trace('libdbspec: profile failed: ' + E.Message);
   end;
 end;
 
@@ -123,7 +147,7 @@ begin
     Bundle := ExtractFilePath(ParamStr(0)) + 'db-specs.json';
   try
     Specs := TDbSpecs.LoadFromFile(Bundle);
-    StatusLine := 'libdbspec ' + DbSpecVersion + ', bundle format ' + IntToStr(Specs.FormatVersion);
+    StatusLine := 'libdbspec ' + DbSpecVersion + ' (MPL-2.0), bundle format ' + IntToStr(Specs.FormatVersion);
     Trace('libdbspec: ' + StatusLine);
   except
     on E: Exception do begin
