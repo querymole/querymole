@@ -211,7 +211,7 @@ implementation
 {$R ../forms/OptionsEditor.lfm}
 
 uses
-  PNGTools, gnugettext, AppPaths;
+  PNGTools, gnugettext, AppPaths, Math;
   
 //----------------------------------------------------------------------------------------------------------------------
 
