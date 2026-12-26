@@ -41,9 +41,13 @@ If you need a different generated result, change the generator, not its output.
 
 - Lazarus 4.8 / FPC 3.2.2 in `C:\lazarus` (`lazbuild.exe`, `fpc\3.2.2\bin\x86_64-win64\fpc.exe`).
 - MSYS2 in `C:\msys64` with the UCRT64 toolchain (ADR-0060; `mingw-w64-ucrt-x86_64-` gcc, cmake, ninja, pkgconf,
-  glib2, libxml2, libmariadbclient, libssh), and PCRE 8.45 built into it once by `tools/windows/build-pcre.sh` (MSYS2
+  glib2, libxml2, libmariadbclient, libssh, qt6-base, make), and PCRE 8.45 built into it once by `tools/windows/build-pcre.sh` (MSYS2
   no longer packages PCRE1). Work in the UCRT64 shell. The DLLs it provides must be on `PATH` when running anything
   that loads `libmysqlx.dll`.
+- Windows is built with Qt6 as Linux and macOS are (ADR-0061): `./build.sh` builds libQt6Pas once
+  (`tools/windows/build-qt6pas.sh`) and puts it next to the program. `QBR_WIDGETSET=win32` builds the Win32 program,
+  which must keep compiling. Guard user interface code with `{$IFDEF LCLWIN32}` / `{$IFDEF LCLQT6}` and only operating
+  system functions with `{$IFDEF MSWINDOWS}`; under Qt a control's `Handle` is not a window handle.
 - Podman (with a `docker.bat` shim) for the test servers.
 - Python 3 for the tools.
 

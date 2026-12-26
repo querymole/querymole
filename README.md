@@ -147,7 +147,7 @@ Please open an issue at **<https://github.com/querymole/querymole/issues>** with
 The full instructions are in [AGENTS.md](AGENTS.md) ("Toolchain" and "Everyday commands"). In short:
 
 - **Windows:** Lazarus 4.8 / FPC 3.2.2, MSYS2 with the UCRT64 toolchain (and PCRE from
-  `tools/windows/build-pcre.sh`), Python 3.
+  `tools/windows/build-pcre.sh`; Qt 6 from MSYS2), Python 3.
 - **Linux:** the Fedora distrobox created by `tools/distrobox-setup.sh` (Lazarus, FPC, the backend libraries,
   Python), entered with `distrobox enter freepascal`.
 

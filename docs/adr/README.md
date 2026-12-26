@@ -69,6 +69,7 @@ Related.
 | [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
 | [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Accepted (first released with 1.0.0-rc.1) |
 | [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Accepted |
+| [0061](0061-qt6-on-windows-one-widgetset-everywhere.md) | Qt6 on Windows too: one widgetset, one font, one look | Accepted (branch; checks by hand open) |
 
 ## Numbering
 
