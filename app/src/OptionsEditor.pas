@@ -133,7 +133,7 @@ type
 
     procedure ShowOptionPage(PageNr: Integer);
     procedure OptionImgClick(Sender: TObject);
-    procedure ModernShow(Sender: TObject);
+    procedure OptionsShow(Sender: TObject);
     procedure AddOptionPage(IconName: WideString; TopPos: Integer;
       PageNr: Integer; PageTitle: WideString);
     procedure BuildOptionSideBar;
@@ -212,7 +212,7 @@ implementation
 {$R ../forms/OptionsEditor.lfm}
 
 uses
-  PNGTools, gnugettext, AppPaths, Math, ModernLook;
+  PNGTools, gnugettext, AppPaths, Math, ModernLook, QtStyle;
   
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -267,11 +267,16 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// Port: prototype, see unit ModernLook. ShowModal creates the window anew, which loses what was set on Qt's widgets
-// before: applied when the dialog shows.
-procedure TOptionsForm.ModernShow(Sender: TObject);
+procedure TOptionsForm.OptionsShow(Sender: TObject);
 
 begin
+  // Port: ShowModal creates the Qt widgets anew, so what is set on them belongs here. Without the first call the outer
+  // page control's tab size rule hides the tabs of the connection pages (see unit QtStyle).
+  ScopeTabSizeStyleSheets(Self);
+
+  if not ModernDialogs then
+    Exit;
+
   FlattenPages(OptionPageControl);
   FlattenPages(ConnectionPageControl);
   FlattenGroupBoxes(Self);
@@ -355,13 +360,13 @@ begin
 
     DisableEnableConnectionPages(False);
 
+    OnShow := OptionsShow;
+
     // Port: prototype, see unit ModernLook
     if ModernDialogs then
     begin
       FlattenHeader(HeaderPnl, TitleLbl, [HeaderImg, HeaderBGShape]);
-      OnShow := ModernShow;
       SidebarScrollBox.BorderStyle := bsNone;
-      ConnsTreeView.BorderStyle := bsNone;
       Panel1.Visible := False;
     end;
   finally
