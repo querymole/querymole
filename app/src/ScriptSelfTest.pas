@@ -27,7 +27,7 @@ type
 const
   LineEnd = #10;
 
-  Cases: array[0..7] of TScriptCase = (
+  Cases: array[0..8] of TScriptCase = (
     (Name: 'default delimiter';
      Script: 'SET @a = 1; SET @b = 2;' + LineEnd + 'SET @c = 3;';
      Expected: '1,2,3'),
@@ -56,7 +56,11 @@ const
      Expected: '1,3,3'),
     (Name: 'number at the end of a line, then another line';
      Script: 'DELIMITER |' + LineEnd + 'SET @a =' + LineEnd + '1|' + LineEnd + 'SET @b = 2|' + LineEnd + 'SET @c = 34|';
-     Expected: '1,2,34')
+     Expected: '1,2,34'),
+    // what follows a USE on its line is run, too (the original takes it for another change of the schema)
+    (Name: 'statements after USE on the same line';
+     Script: 'SET @a = 1; USE qbr_script_test; SET @b = DATABASE(); USE qbr$script_test; SET @c = DATABASE();';
+     Expected: '1,qbr_script_test,qbr$script_test')
   );
 
 procedure Execute(Conn: TMySQLConn; const Sql: WideString);

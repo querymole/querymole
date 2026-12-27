@@ -1391,6 +1391,7 @@ begin
             // Stop points to the first delimiter character. We have to take this into account
             // when later collecting the command string.
             Data.AddStatement(Start, Stop, NewSchema);
+            NewSchema := '';   // Port: the original keeps it, and what follows a USE on the same line is never run
             Start := -1;
             CommandEndPending := False;
           end;
