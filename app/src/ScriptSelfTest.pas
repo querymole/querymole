@@ -27,7 +27,7 @@ type
 const
   LineEnd = #10;
 
-  Cases: array[0..5] of TScriptCase = (
+  Cases: array[0..7] of TScriptCase = (
     (Name: 'default delimiter';
      Script: 'SET @a = 1; SET @b = 2;' + LineEnd + 'SET @c = 3;';
      Expected: '1,2,3'),
@@ -48,7 +48,15 @@ const
      Expected: 'qbr$script_test,-,-'),
     (Name: 'USE of a name with $, ended by $$';
      Script: 'DELIMITER $$' + LineEnd + 'USE qbr$script_test$$' + LineEnd + 'SET @a = DATABASE() $$';
-     Expected: 'qbr$script_test,-,-')
+     Expected: 'qbr$script_test,-,-'),
+    // the tokenizer reads on when fewer than three characters are left at a number; the delimiter after it must still be
+    // found where it is. A server takes a statement with its ; but not one with another delimiter
+    (Name: 'number at the end of a line, one-character delimiter';
+     Script: 'DELIMITER |' + LineEnd + 'SET @a = 1|' + LineEnd + 'SET @b = 1 + 2|' + LineEnd + 'SET @c = 3 |';
+     Expected: '1,3,3'),
+    (Name: 'number at the end of a line, then another line';
+     Script: 'DELIMITER |' + LineEnd + 'SET @a =' + LineEnd + '1|' + LineEnd + 'SET @b = 2|' + LineEnd + 'SET @c = 34|';
+     Expected: '1,2,34')
   );
 
 procedure Execute(Conn: TMySQLConn; const Sql: WideString);

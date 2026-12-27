@@ -2295,7 +2295,8 @@ begin
   // Copy all not yet consumed input to the start of the buffer.
   if FSourcePtr > @FBuffer then
   begin
-    Inc(FOrigin, FSourcePtr - @FBuffer);
+    // Port: with the untyped @FBuffer FPC counts bytes here, not characters
+    Inc(FOrigin, FSourcePtr - PWideChar(@FBuffer[0]));
     RemainingChars := FSourceEnd - FSourcePtr;
     if RemainingChars > 0 then
       Move(FSourcePtr^, FBuffer, 2 * RemainingChars);
