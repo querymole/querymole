@@ -362,7 +362,7 @@ begin
 
     OnShow := OptionsShow;
 
-    // Port: prototype, see unit ModernLook
+    // Port: see unit ModernLook
     if ModernDialogs then
     begin
       FlattenHeader(HeaderPnl, TitleLbl, [HeaderImg, HeaderBGShape]);
@@ -421,7 +421,7 @@ begin
       if (TComponent(SidebarScrollBox.Components[i]).Tag = PageNr) then
       begin
         if ModernDialogs then
-          TTntLabel(SidebarScrollBox.Components[i]).Color := $00F6EBDC   // Port: prototype, see unit ModernLook
+          TTntLabel(SidebarScrollBox.Components[i]).Color := $00F6EBDC   // Port: see unit ModernLook
         else
           TTntLabel(SidebarScrollBox.Components[i]).Color := $009F9F9F;
         TTntLabel(SidebarScrollBox.Components[i]).Transparent := False;

@@ -184,6 +184,7 @@ type
     TntLabel23: TTntLabel;
     FederatedConnectionEd: TTntEdit;
     procedure FormCreate(Sender: TObject);
+    procedure ModernShow(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
 
@@ -423,7 +424,7 @@ var
 implementation
 
 uses
-  PNGTools;
+  PNGTools, ModernLook, QtStyle;
 
 {$R ../forms/EditorTable.lfm}
 
@@ -589,6 +590,24 @@ begin
   HeightWithoutDetails := 448;
 
   ShowHideDetails(False);
+
+  // Port: the German text about the row format takes four lines; the next paragraph moves down to keep apart
+  UseChecksumCBox.Top := UseChecksumCBox.Top + 6;
+  TntLabel60.Top := TntLabel60.Top + 6;
+
+  if ModernDialogs then
+    OnShow := ModernShow;   // Port: see unit ModernLook
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TEditorTableForm.ModernShow(Sender: TObject);
+
+begin
+  ScopeTabSizeStyleSheets(Self);   // Port: see unit QtStyle
+  FlattenPages(MainPageControl);
+  FlattenPages(ColumnsPageControl);
+  FlattenGroupBoxes(Self);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

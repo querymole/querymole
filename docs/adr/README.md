@@ -71,7 +71,8 @@ Related.
 | [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Accepted |
 | [0061](0061-qt6-on-windows-one-widgetset-everywhere.md) | Qt6 on Windows too: one widgetset, one font, one look | Accepted (branch; checks by hand open) |
 | [0062](0062-drag-the-query-editor-higher.md) | Drag the query editor higher | Accepted |
-| [0063](0063-qt6-and-the-editor-handle-before-1-0-0.md) | Qt6 on Windows and the editor handle still go into 1.0.0 | Accepted |
+| [0063](0063-qt6-and-the-editor-handle-before-1-0-0.md) | Qt6 on Windows and the editor handle still go into 1.0.0 | Accepted; the look of the dialogs changed by ADR-0064 |
+| [0064](0064-flatter-dialogs-under-qt6.md) | Flatter dialogs under Qt6 | Accepted |
 
 ## Numbering
 

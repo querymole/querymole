@@ -368,6 +368,9 @@ begin
         begin
           Child.Left := Child.Left - Client.X;
           Child.Top := Child.Top - Client.Y;
+          // a text that began beside the caption (table editor, advanced options) would be cut off at the top
+          if (Child is TLabel) and (Child.Top < 0) then
+            Child.Top := 0;
         end;
       end;
     end;

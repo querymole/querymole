@@ -284,7 +284,7 @@ procedure TConnectToInstanceForm.FormCreate(Sender: TObject);
 begin
   MYXCommonOptions.RestoreWindowPos(self, False);
   if ModernDialogs then
-    OnShow := ModernShow;   // Port: prototype, see unit ModernLook
+    OnShow := ModernShow;   // Port: see unit ModernLook
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

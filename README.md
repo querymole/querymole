@@ -127,8 +127,8 @@ the Windows and Linux versions; please report what you find. Building it yoursel
   ADR-0045): it looks the same on every desktop and does not follow the desktop's theme or dark mode.
 - **Windows:** the installer is not signed yet (SmartScreen warns once). SSH with Pageant and PuTTY keys has been
   tested less on Windows than on Linux.
-- The user interface is the original's, including its look and its English texts; some parts look different
-  under Qt than in the original.
+- The user interface has the original's layout and English texts; under Qt controls look different from the original
+  and dialogs are flatter (ADR-0064).
 
 Details and the state of the Linux port: [docs/linux-port.md](docs/linux-port.md).
 

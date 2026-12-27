@@ -3,8 +3,8 @@ unit ModernLook;
 
 {$mode delphi}
 
-// Port: PROTOTYPE of a flatter look for the dialogs, for comparison with the original's. Off unless the environment
-// variable QBR_MODERN_DIALOGS is set; only the Qt6 build has it. No control moves.
+// Port: the flatter look of the dialogs under Qt6 (ADR-0064): captions with a line instead of frames. No control is
+// moved in the forms. The Win32 build keeps the original's look.
 
 interface
 
@@ -35,7 +35,7 @@ const
 
 function ModernDialogs: Boolean;
 begin
-  Result := {$IFDEF LCLQT6}GetEnvironmentVariable('QBR_MODERN_DIALOGS') <> ''{$ELSE}False{$ENDIF};
+  Result := {$IFDEF LCLQT6}True{$ELSE}False{$ENDIF};
 end;
 
 procedure FlattenHeader(Header: TPanel; Title: TLabel; const Decoration: array of TControl);

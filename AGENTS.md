@@ -48,6 +48,8 @@ If you need a different generated result, change the generator, not its output.
   (`tools/windows/build-qt6pas.sh`) and puts it next to the program. `QBR_WIDGETSET=win32` builds the Win32 program,
   which must keep compiling. Guard user interface code with `{$IFDEF LCLWIN32}` / `{$IFDEF LCLQT6}` and only operating
   system functions with `{$IFDEF MSWINDOWS}`; under Qt a control's `Handle` is not a window handle.
+- Dialogs with group boxes or pages are flattened by `app/compat/ModernLook.pas` in `OnShow` (ADR-0064); what is set
+  on Qt's widgets in `OnCreate` is lost when `ShowModal` creates them anew, and the developer screenshots do not show it.
 - Podman (with a `docker.bat` shim) for the test servers.
 - Python 3 for the tools.
 

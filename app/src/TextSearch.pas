@@ -114,7 +114,7 @@ uses
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// Port: prototype, see unit ModernLook
+// Port: see unit ModernLook
 procedure TTextSearchForm.ModernShow(Sender: TObject);
 
 var
