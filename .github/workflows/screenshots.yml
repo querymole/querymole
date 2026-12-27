@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Screenshots of every window reachable without a server, on Windows, Linux and macOS, and their comparison
 # (ADR-0061). The artifact "comparison" holds the pictures side by side; the table is in the job summary.
+# Runs for every release tag and by hand (Actions tab), for example after larger UI changes; it does not hold up a
+# release.
 name: screenshots
 
 on:
   workflow_dispatch:
   push:
-    branches: ['master']
-    paths-ignore: ['docs/**', '**.md']
+    tags: ['v*']
 
 permissions:
   contents: read
