@@ -6,7 +6,7 @@ name: screenshots
 on:
   workflow_dispatch:
   push:
-    branches: ['master']
+    branches: ['master', 'qt6-everywhere']
     paths-ignore: ['docs/**', '**.md']
 
 permissions:
