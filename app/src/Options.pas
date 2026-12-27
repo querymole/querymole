@@ -21,7 +21,7 @@ unit Options;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases{$ENDIF}, {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, TntClasses, Forms, TntForms, SysUtils, Messages, ComCtrls,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases{$ENDIF}, {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, TntClasses, Forms, TntForms, SysUtils, Messages, ComCtrls,
   TntComCtrls, myx_util_public_interface, myx_public_interface, AuxFuncs, Types, StrUtils,
   TntSystem, TntSysUtils;
 

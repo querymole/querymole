@@ -7,7 +7,7 @@ unit WinAliases;
 
 {$mode delphi}
 
-{$IFDEF MSWINDOWS}
+{$IFDEF LCLWIN32}
   {$Error This unit is not for Windows: use the unit Windows there. }
 {$ENDIF}
 

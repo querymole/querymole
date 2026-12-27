@@ -58,11 +58,17 @@ end;
 // TMainForm.CheckFonts, was otherwise replaced by a proportional font in the editor's fixed character grid).
 function AddApplicationFont(const FileName: String): Boolean;
 
+{$IF NOT DEFINED(MSWINDOWS) AND NOT (DEFINED(DARWIN) AND DEFINED(LCLQT6))}
 var
   Lib: TLibHandle;
   FcConfigAppFontAddFile: function(Config: Pointer; FileName: PChar): LongBool; cdecl;
+{$IFEND}
 
 begin
+  {$IF DEFINED(MSWINDOWS) OR (DEFINED(DARWIN) AND DEFINED(LCLQT6))}
+  // no fontconfig: Qt's database is all there is
+  Result := (QCoreApplication_instance = nil) or AddFontToQt(FileName);
+  {$ELSE}
   Result := False;
   Lib := LoadLibrary('libfontconfig.so.1');
   if Lib = NilHandle then
@@ -74,6 +80,7 @@ begin
   if QCoreApplication_instance <> nil then
     Result := AddFontToQt(FileName) and Result;
   {$ENDIF}
+  {$IFEND}
 end;
 
 procedure AddBundledTahoma;

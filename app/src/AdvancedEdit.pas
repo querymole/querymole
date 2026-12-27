@@ -21,7 +21,7 @@ unit AdvancedEdit;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, WinAliases, Types{$ENDIF}, Messages, LMessages, LCLType, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, WinAliases, Types{$ENDIF}, Messages, LMessages, LCLType, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
   Dialogs, ExtCtrls, StdCtrls, Themes, PNGImage, AuxFuncs, TntStdCtrls;
 
 type
@@ -178,7 +178,7 @@ end;
 procedure TAdvancedEditFrame.FrameResize(Sender: TObject);
 
 begin
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   SearchEd.Top := 5;
   {$ELSE}
   // Port: GTK2 does not make a borderless edit smaller than its text needs (20 instead of 15 pixels for the 23 pixel

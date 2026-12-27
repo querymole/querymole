@@ -21,7 +21,7 @@ unit OptionsEditor;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, TntForms,
   Dialogs, TntStdCtrls, TntExtCtrls, TntComCtrls, ComCtrls, ImgList, AuxFuncs,
   myx_util_public_interface, myx_public_interface, Grids, ValEdit,
   Options, PNGImage, MyxError, Forms, StdCtrls, ExtCtrls, TntClasses, SSHTunnelDialog, ConnectionTest, Menus;
@@ -127,11 +127,13 @@ type
     destructor Destroy; override;
 
     procedure FormCreate(Sender: TObject);
+    procedure FitCaptions;
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
 
     procedure ShowOptionPage(PageNr: Integer);
     procedure OptionImgClick(Sender: TObject);
+    procedure OptionsShow(Sender: TObject);
     procedure AddOptionPage(IconName: WideString; TopPos: Integer;
       PageNr: Integer; PageTitle: WideString);
     procedure BuildOptionSideBar;
@@ -210,7 +212,7 @@ implementation
 {$R ../forms/OptionsEditor.lfm}
 
 uses
-  PNGTools, gnugettext, AppPaths;
+  PNGTools, gnugettext, AppPaths, Math, ModernLook, QtStyle;
   
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -234,6 +236,56 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// Port: the texts of the pixel layout that do not fit, as translated or in the font of this port
+procedure TOptionsForm.FitCaptions;
+
+var
+  Limit, Right: Integer;
+
+begin
+  // General: the captions left of the font lists and of the ignore list
+  MakeRoomForLabels([Label2, TntLabel1, TntLabel2, TntLabel6],
+    [DefaultFontLU, DataFontLU, CodeFontLU, IgnoreWarningsList]);
+  // General: the note below the language list needs three lines, so it takes the room right of the check boxes
+  Right := LanguageCBox.Left + LanguageCBox.Width;
+  Label4.AutoSize := False;
+  Label4.WordWrap := True;
+  Label4.SetBounds(Right - 290, LanguageCBox.Top + LanguageCBox.Height + 1, 290, 50);
+  StoreWindowsPosCBox.Width := Label4.Left - StoreWindowsPosCBox.Left - 4;
+  ShowTipOfDayCBox.Width := StoreWindowsPosCBox.Width;
+  DisableTransparencyEffectsCBox.Width := StoreWindowsPosCBox.Width;
+  // Editors: the naming patterns, then room between their lists and the captions of the right column
+  MakeRoomForLabels([Label6, Label7, Label8], [EdTblPKAutoNamingEd, EdTblIndexNamingEd, EdTblFKNamingEd]);
+  EdTblFKNamingEd.Width := DefaultDatatypeComboBox.Width;   // nothing stands to its right
+  Limit := Min(Label9.Left, Label10.Left) - 4;
+  if EdTblPKAutoNamingEd.Left + EdTblPKAutoNamingEd.Width > Limit then
+  begin
+    EdTblPKAutoNamingEd.Width := Limit - EdTblPKAutoNamingEd.Left;
+    EdTblIndexNamingEd.Width := Limit - EdTblIndexNamingEd.Left;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TOptionsForm.OptionsShow(Sender: TObject);
+
+begin
+  // Port: ShowModal creates the Qt widgets anew, so what is set on them belongs here. Without the first call the outer
+  // page control's tab size rule hides the tabs of the connection pages (see unit QtStyle).
+  ScopeTabSizeStyleSheets(Self);
+
+  if not ModernDialogs then
+    Exit;
+
+  FlattenPages(OptionPageControl);
+  FlattenPages(ConnectionPageControl);
+  FlattenGroupBoxes(Self);
+  if FApplicationOptionsForm <> nil then
+    FlattenGroupBoxes(FApplicationOptionsForm);   // the Browser page
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
 procedure TOptionsForm.FormCreate(Sender: TObject);
 
 begin
@@ -242,6 +294,7 @@ begin
     InitForm(Self);
     // The original's form puts the type list 2 pixels lower than the port field; widgetsets draw it visibly off the line
     TypeCBox.Top := PortEd.Top;
+    FitCaptions;
 
     if (not (MYXCommonOptions.RestoreWindowPos(Self, False))) then
       Position := poMainFormCenter;
@@ -293,7 +346,7 @@ begin
     OptionPageControl.Top := 20;
     OptionPageControl.Height := OptionPageControl.Height - 16;
     HeaderPnl.BringToFront;
-    {$IFNDEF MSWINDOWS}
+    {$IFNDEF LCLWIN32}
     HidePageControlTabs(Self, OptionPageControl);   // Port: the pages would start above the 16 pixels HeaderPnl covers
     {$ENDIF}
 
@@ -306,6 +359,16 @@ begin
     ShowOptionPage(0);
 
     DisableEnableConnectionPages(False);
+
+    OnShow := OptionsShow;
+
+    // Port: see unit ModernLook
+    if ModernDialogs then
+    begin
+      FlattenHeader(HeaderPnl, TitleLbl, [HeaderImg, HeaderBGShape]);
+      SidebarScrollBox.BorderStyle := bsNone;
+      Panel1.Visible := False;
+    end;
   finally
     FInitControls := False;
   end;
@@ -357,7 +420,10 @@ begin
     begin
       if (TComponent(SidebarScrollBox.Components[i]).Tag = PageNr) then
       begin
-        TTntLabel(SidebarScrollBox.Components[i]).Color := $009F9F9F;
+        if ModernDialogs then
+          TTntLabel(SidebarScrollBox.Components[i]).Color := $00F6EBDC   // Port: see unit ModernLook
+        else
+          TTntLabel(SidebarScrollBox.Components[i]).Color := $009F9F9F;
         TTntLabel(SidebarScrollBox.Components[i]).Transparent := False;
       end
       else
@@ -410,6 +476,13 @@ begin
   Lbl.Tag := PageNr;
   Lbl.Transparent := True;
   Lbl.OnClick := OptionImgClick;
+  // Port: a title wider than the side bar ("Allgemeine Einstellungen") takes a second line
+  if Lbl.Width > SidebarScrollBox.Width - 4 then
+  begin
+    Lbl.Caption := PageTitle;
+    Lbl.WordWrap := True;
+    Lbl.SetBounds(1, Lbl.Top, SidebarScrollBox.Width - 4, 2 * Lbl.Height);
+  end;
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -440,7 +513,7 @@ begin
         TabSheet := FApplicationOptionsForm.DockOptionPageControl.Pages[0];
         TabSheet.PageControl := OptionPageControl;
         TabSheet.PageIndex := i;
-        {$IFNDEF MSWINDOWS}
+        {$IFNDEF LCLWIN32}
         // Port: leaving its old notebook made the LCL set TabVisible to False, so GTK2 never gets the page
         // (Win32 shows it as a child window anyway; the tabs are hidden behind HeaderPnl on both).
         TabSheet.TabVisible := True;
@@ -452,7 +525,7 @@ begin
 
         ypos := ypos + 84;
       end;
-      {$IFNDEF MSWINDOWS}
+      {$IFNDEF LCLWIN32}
       // Port: the moved page now has the index the active page had before, so ShowOptionPage(0) would not
       // switch and GTK2 keeps showing nothing. Select another page first.
       if ApplPagesCount > 0 then
@@ -1210,11 +1283,20 @@ begin
       if (MYXCommonOptions.DataFontName <> '') and
         (DataFontLU.Items.IndexOf(MYXCommonOptions.DataFontName) = -1) then
         DataFontLU.Items.Add(MYXCommonOptions.DataFontName);
+      // Port: the marked fonts go to the top; a sorted list did not find their entries again
+      {$IFDEF LCLQT6}
+      DefaultFontLU.Sorted := False;
+      DataFontLU.Sorted := False;
+      CodeFontLU.Sorted := False;
+      {$ENDIF}
+      MarkBundledFonts(DefaultFontLU.Items, ['Tahoma']);
+      MarkBundledFonts(DataFontLU.Items, ['Tahoma']);
+      MarkBundledFonts(CodeFontLU.Items, ['Bitstream Vera Sans Mono']);
 
       DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf(
-        MYXCommonOptions.DefaultFontName);
+        FontListName(UIFontName(MYXCommonOptions.DefaultFontName)));
       if (DefaultFontLU.ItemIndex = -1) then
-        DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf('MS Sans Serif');
+        DefaultFontLU.ItemIndex := DefaultFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       // The font dialog only allows to pick fonts based on their font size, but we have its height here.
       // So we have to convert from height to size (assuming MM_TEXT as current DC mapping).
@@ -1222,17 +1304,17 @@ begin
       DefaultFontSizeLU.Text := FloatToStrF(FontSize, ffGeneral, 1, 3);
 
       DataFontLU.ItemIndex := DataFontLU.Items.IndexOf(
-        MYXCommonOptions.DataFontName);
+        FontListName(UIFontName(MYXCommonOptions.DataFontName)));
       if (DataFontLU.ItemIndex = -1) then
-        DataFontLU.ItemIndex := DataFontLU.Items.IndexOf('MS Sans Serif');
+        DataFontLU.ItemIndex := DataFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       FontSize := -MYXCommonOptions.DataFontHeight * 72 / GetDeviceCaps(Canvas.Handle, LOGPIXELSY);
       DataFontSizeLU.Text := FloatToStrF(FontSize, ffGeneral, 1, 3);
 
       CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf(
-        MYXCommonOptions.CodeFontName);
+        FontListName(UIFontName(MYXCommonOptions.CodeFontName)));
       if (CodeFontLU.ItemIndex = -1) then
-        CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf('MS Sans Serif');
+        CodeFontLU.ItemIndex := CodeFontLU.Items.IndexOf(FontListName(UIFontName('MS Sans Serif')));
 
       CodeFontWidthLU.Text := IntToStr(MYXCommonOptions.CodeFontWidth);
       FontSize := -MYXCommonOptions.CodeFontHeight * 72 / GetDeviceCaps(Canvas.Handle, LOGPIXELSY);
@@ -1341,7 +1423,7 @@ begin
     else
       MYXCommonOptions.PasswordStorageType := MYX_PASSWORD_STORAGE_TYPE(PasswordStorageTypeCBox.ItemIndex + 2);
 
-    MYXCommonOptions.DefaultFontName := DefaultFontLU.Text;
+    MYXCommonOptions.DefaultFontName := FontNameFromList(DefaultFontLU.Text);
 
     // The font dialog only allows to pick fonts based on their font size, but we have its height here.
     // So we have to convert from height to size (assuming MM_TEXT as current DC mapping).
@@ -1349,12 +1431,12 @@ begin
     MYXCommonOptions.DefaultFontHeight := -Round(FontSize * GetDeviceCaps(Canvas.Handle, LOGPIXELSY) / 72);
     MYXCommonOptionProvider.OptionAsInteger['DefaultFontHeight'] := MYXCommonOptions.DefaultFontHeight;
 
-    MYXCommonOptions.DataFontName := DataFontLU.Text;
+    MYXCommonOptions.DataFontName := FontNameFromList(DataFontLU.Text);
     FontSize := Abs(StrToFloatDef(DataFontSizeLU.Text, 11));
     MYXCommonOptions.DataFontHeight := -Round(FontSize * GetDeviceCaps(Canvas.Handle, LOGPIXELSY) / 72);
     MYXCommonOptionProvider.OptionAsInteger['DataFontHeight'] := MYXCommonOptions.DataFontHeight;
 
-    MYXCommonOptions.CodeFontName := CodeFontLU.Text;
+    MYXCommonOptions.CodeFontName := FontNameFromList(CodeFontLU.Text);
     MYXCommonOptionProvider.OptionAsString['CodeFontName'] := MYXCommonOptions.CodeFontName;
 
     MYXCommonOptions.CodeFontWidth := StrToIntDef(CodeFontWidthLU.Text, 8);
@@ -1431,11 +1513,11 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := DefaultFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(DefaultFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(DefaultFontSizeLU.Text, 8);
     if FontDialog.Execute then
     begin
-      NewIndex := DefaultFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := DefaultFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         DefaultFontLU.ItemIndex := NewIndex;
@@ -1460,11 +1542,11 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := DataFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(DataFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(DataFontSizeLU.Text, 8);
     if FontDialog.Execute then
     begin
-      NewIndex := DataFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := DataFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         DataFontLU.ItemIndex := NewIndex;
@@ -1489,12 +1571,12 @@ begin
   FontDialog := TFontDialog.Create(nil);
   FontDialog.Options := [fdForceFontExist, fdNoStyleSel];
   try
-    FontDialog.Font.Name := CodeFontLU.Text;
+    FontDialog.Font.Name := FontNameFromList(CodeFontLU.Text);
     FontDialog.Font.Size := StrToIntDef(CodeFontSizeLU.Text, 8);
     FontDialog.Font.Charset := FCodeFontCharset;
     if (FontDialog.Execute) then
     begin
-      NewIndex := CodeFontLU.Items.IndexOf(FontDialog.Font.Name);
+      NewIndex := CodeFontLU.Items.IndexOf(FontListName(UIFontName(FontDialog.Font.Name)));
       if NewIndex > -1 then
       begin
         CodeFontLU.ItemIndex := NewIndex;

@@ -11,8 +11,9 @@
 #   dotnet tool install vpk --version 1.3.39-g8d2844f --tool-path tools/cache/vpk
 #
 # The version comes from the VERSION file. The staged folder holds:
-#   querymole.exe (debug info stripped; the unstripped build stays in app/bin), the backend DLLs and the
-#   MSYS2 DLLs they need (found with ldd), XML/, doc/, fonts/, locale/, LICENSE, NOTICE.
+#   querymole.exe (debug info stripped; the unstripped build stays in app/bin), the backend DLLs, Qt6Pas6.dll with
+#   the Qt libraries and plugins windeployqt picks (ADR-0061), the MSYS2 DLLs all of these need (found with ldd),
+#   XML/, doc/, fonts/, locale/, LICENSE, NOTICE.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -47,9 +48,14 @@ strip --strip-debug "$APP/querymole.exe"
 
 # backend DLLs and everything they and the program need from MSYS2
 cp "$ROOT"/backend/build/*.dll "$APP/"
+# Qt: the binding, then what it needs of Qt (platform plugin, style and image formats)
+cp "$ROOT/tools/cache/qt6pas-win/Qt6Pas6.dll" "$APP/"
+windeployqt6 --no-translations --no-opengl-sw --no-system-d3d-compiler --dir "$(cygpath -m "$APP")" \
+  "$(cygpath -m "$APP/Qt6Pas6.dll")"
+test -f "$APP/platforms/qwindows.dll" || { echo "the Qt platform plugin is missing" >&2; exit 1; }
 # ldd resolves some names to C:\Windows\System32 first (other software puts copies there), so go by
 # the names: whatever MSYS2 provides under that name is shipped.
-names=$( (ldd "$APP/querymole.exe"; for d in "$APP"/libmysql*.dll; do ldd "$d"; done) | awk '{print $1}' | sort -u )
+names=$( (ldd "$APP/querymole.exe"; for d in "$APP"/*.dll "$APP"/*/*.dll; do ldd "$d"; done) | awk '{print $1}' | sort -u )
 # loaded by libmariadb/libcurl through plugins and TLS, and by the PuTTY key reader at run time (OpenSSL 4 or 3)
 extra="libssl-4-x64.dll libcrypto-4-x64.dll libssl-3-x64.dll libcrypto-3-x64.dll"
 for n in $names $extra; do
@@ -59,7 +65,7 @@ for n in $names $extra; do
 done
 # the copied libraries may need more of MSYS2's (e.g. libssl needs libcrypto): repeat until stable
 for pass in 1 2 3; do
-  for f in "$APP"/*.dll; do
+  for f in "$APP"/*.dll "$APP"/*/*.dll; do
     for n in $(ldd "$f" | awk '{print $1}'); do
       if [ -f "$MINGW/$n" ] && [ ! -f "$APP/$n" ]; then cp "$MINGW/$n" "$APP/"; fi
     done
@@ -80,8 +86,13 @@ mkdir -p "$APP/licenses/msys2" "$APP/licenses/lazarus"
   echo "are the packages' own; the licence texts that the packages carry are in licenses/msys2/. See"
   echo "docs/licenses.md for the review."
   echo
-  for f in "$APP"/*.dll; do
+  for f in "$APP"/*.dll "$APP"/*/*.dll; do
     n=$(basename "$f")
+    case "$n" in Qt6Pas6.dll)
+      echo "$n | Qt6Pas, the LCL's Qt6 binding, built from the Lazarus sources by tools/windows/build-qt6pas.sh | LGPL-3.0 with linking exception"
+      mkdir -p "$APP/licenses/qt6pas" && cp "$ROOT/tools/cache/qt6pas-win/COPYING.TXT" "$APP/licenses/qt6pas/"
+      continue ;;
+    esac
     case "$n" in libmysql*) echo "$n | this project (GPL-2.0-or-later / LGPL-2.1-or-later parts, see NOTICE)"; continue ;; esac
     case "$n" in libpcre.dll|libpcreposix.dll)
       # MSYS2 no longer packages PCRE1 (ADR-0060)
@@ -90,9 +101,12 @@ mkdir -p "$APP/licenses/msys2" "$APP/licenses/lazarus"
       cp "$ENVDIR/share/licenses/pcre/LICENCE" "$APP/licenses/pcre/" 2>/dev/null || cp "/c/msys64$ENVDIR/share/licenses/pcre/LICENCE" "$APP/licenses/pcre/"
       continue ;;
     esac
-    pkg=$(pacman -Qoq "$ENVDIR/bin/$n" 2>/dev/null || true)
+    # Qt's plugins are not in bin
+    src="$ENVDIR/bin/$n"
+    case "$f" in "$APP"/*/*.dll) src="$ENVDIR/share/qt6/plugins/${f#"$APP"/}" ;; esac
+    pkg=$(pacman -Qoq "$src" 2>/dev/null || true)
     if [ -z "$pkg" ]; then echo "$n | unknown package"; continue; fi
-    info=$(pacman -Qi "$pkg")
+    info=$(LC_ALL=C pacman -Qi "$pkg")
     ver=$(echo "$info" | awk -F': ' '/^Version/ {print $2}')
     lic=$(echo "$info" | awk -F': ' '/^Licenses/ {print $2}')
     echo "$n | $pkg $ver | $lic"
@@ -136,6 +150,9 @@ for f in COPYING.modifiedLGPL.txt COPYING.LGPL.txt COPYING.GPL.txt; do
 done
 mkdir -p "$APP/licenses/fonts"
 cp "$ROOT/docs/third-party/Bitstream-Vera-fonts.txt" "$APP/licenses/fonts/"
+mkdir -p "$APP/licenses/fonts/wine-tahoma"
+cp "$ROOT/third_party/fonts/wine-tahoma/README.md" "$ROOT/third_party/fonts/wine-tahoma/LICENSE-LGPL-2.1.txt" \
+  "$APP/licenses/fonts/wine-tahoma/"
 cp "$ROOT/docs/licenses.md" "$APP/licenses/README-licenses.md"
 
 # the exe must start without the development PATH: run it with a minimal one (and a timeout: a modal error dialog

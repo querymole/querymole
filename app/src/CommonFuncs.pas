@@ -5,7 +5,7 @@ unit CommonFuncs;
 interface
 
 uses
-  gnugettext, SysUtils, Options, AuxFuncs, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Forms, Controls, About,
+  gnugettext, SysUtils, Options, AuxFuncs, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Forms, Controls, About,
   TntSystem;
 
 {$include Consts.ini}
@@ -286,7 +286,7 @@ begin
   Result.CopyrightLbl.Font.Color := RGBToColor(160, 178, 200);
   Result.LicenceLbl.Font.Color := RGBToColor(160, 178, 200);
   Result.TextLbl.Font.Color := RGBToColor(160, 178, 200);
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   // Port: the substitute for Tahoma is wider; one pixel less keeps the texts above the button line
   Result.TextLbl.Font.Height := -10;
   Result.LicenceLbl.Font.Height := -10;

@@ -21,7 +21,7 @@ unit QueryBrowser;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, {$IFDEF MSWINDOWS}ShellAPI,{$ENDIF} SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, {$IFDEF MSWINDOWS}ShellAPI,{$ENDIF} SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, ExtCtrls, StdCtrls, ComCtrls, MySQLConnection, AuxFuncs, Contnrs, SyncObjs,
   laz.VirtualTrees, VTCompat, MyxError, PNGImage, Toolbar, gnugettext,
   TabHeader, TntExtCtrls, TntComCtrls, AdvancedEdit, SchemataTreeView, TntForms, Menus,
@@ -32,7 +32,7 @@ uses
   UniCodeEditor, UCEHighlighter, UCESQLHighlighter, UCEShared, ServerHelp,
   ScriptPanel, TntDialogs, AuxApplicationFuncs,
   StrUtils, UnicodeConsole, CommonTypes, MySQLResultSet,
-  TntClipbrd, Unicode, myx_util_public_interface;
+  TntClipbrd, Unicode, myx_util_public_interface{$IFDEF MSWINDOWS}, GlobalHotKeys{$ENDIF};
 
 const
   WM_CursorChanged      = WM_USER + 200;
@@ -324,6 +324,11 @@ type
     procedure DockPnlIgnoreWMEraseBkGnd(var Msg: TMessage);
     procedure AnimPnlIgnoreWMEraseBkGnd(var Msg: TMessage);
     procedure DoQueryEditorChange;
+    procedure EditorSizerMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorSizerDblClick(Sender: TObject);
+    procedure EditorSizerPaint(Sender: TObject);
     procedure RefreshQueryNavButtons;
 
     procedure DoUpperTabChange(Sender: TObject; PreviousSelectedTab: Integer; PreviousSelectedObj: TObject;
@@ -539,6 +544,13 @@ type
     procedure ScriptRunSelectionMIClick(Sender: TObject);
   private
     FSQLEditor: TSQLEditor;
+    FEditorShift: Integer;   // Port: see SetupToolbars
+
+    // Port: the handle below the query editor (ADR-0062)
+    FEditorSizer: TPaintBox;
+    FEditorSizerDown: Boolean;
+    FEditorSizerStartHeight,
+    FEditorSizerStartY: Integer;
     FIsLoading: Boolean;
     FSQLTextChanging: Boolean;
     FCurrentCommandStart: TPoint;      // The line/column position in FSQLEditor of the beginning of the current command.
@@ -569,6 +581,9 @@ type
     IdCopySQLHotKey, IdPasteSQLHotKey: Integer;
     hOtherWin, hFocusWin: HWND;
     OtherThreadID: Integer;
+    {$IFDEF MSWINDOWS}
+    FHotKeyWindow: Windows.HWND;   // Port: receives the global hot keys, see unit GlobalHotKeys
+    {$ENDIF}
 
     ChangeDefaultSchemaMI: TTntMenuItem;
 
@@ -955,10 +970,15 @@ begin
   // Port: system-wide hot keys that type into other programs exist on Windows only (docs/linux-port.md,
   // section 4.3).
   {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
+  FHotKeyWindow := Handle;
+  {$ELSE}
+  FHotKeyWindow := CreateHotKeyWindow(Self);
+  {$ENDIF}
   IdCopySQLHotKey := GlobalAddAtom('CopySQLHotkey');
   IdPasteSQLHotKey := GlobalAddAtom('PasteSQLHotkey');
-  RegisterHotKey(Handle, IdCopySQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('C'));
-  RegisterHotKey(Handle, IdPasteSQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('V'));
+  Windows.RegisterHotKey(FHotKeyWindow, IdCopySQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('C'));
+  Windows.RegisterHotKey(FHotKeyWindow, IdPasteSQLHotKey, MOD_CONTROL + MOD_ALT + MOD_SHIFT, Ord('V'));
   {$ENDIF}
   hOtherWin := 0;
 
@@ -1011,9 +1031,9 @@ begin
   FSQLEditor.Parent := QueryToolbarPnl;
   with FSQLEditor do
   begin
-    Left := 144;
+    Left := 144 + FEditorShift;
     Top := 3;
-    Width := 541;
+    Width := 541 - FEditorShift;
     Height := 46;
     Cursor := crIBeam;
     Anchors := [akLeft, akTop, akRight];
@@ -1030,6 +1050,8 @@ begin
     OnMouseMove := QueryEditorMouseMove;
     OnMouseUp := QueryEditorMouseUp;
     Content.OnChangeLine := OnQueryEditorLineChange;
+    // Port: new and removed lines are not "changed" lines, without this the editor grows only on the next key
+    OnChange := QueryEditorChange;
     OnCaretChange := EditCaretChange;
 
     DefaultStyle := TInactiveCommandStyle.Create;
@@ -1061,6 +1083,18 @@ begin
     Stroke.Key := VK_BACK;
     Stroke.Shift := [ssShift];
   end;
+
+  // Port: handle to make the query editor higher (ADR-0062)
+  FEditorSizer := TPaintBox.Create(Self);
+  FEditorSizer.Parent := QueryToolbarPnl;
+  FEditorSizer.SetBounds(FSQLEditor.Left, FSQLEditor.Top + FSQLEditor.Height, FSQLEditor.Width, 6);
+  FEditorSizer.Anchors := [akLeft, akTop, akRight];
+  FEditorSizer.Cursor := crVSplit;
+  FEditorSizer.OnMouseDown := EditorSizerMouseDown;
+  FEditorSizer.OnMouseMove := EditorSizerMouseMove;
+  FEditorSizer.OnMouseUp := EditorSizerMouseUp;
+  FEditorSizer.OnDblClick := EditorSizerDblClick;
+  FEditorSizer.OnPaint := EditorSizerPaint;
 
   FCurrentCommandStart.Y := -1;
   FCurrentCommandEnd.Y := -1;
@@ -1243,8 +1277,13 @@ begin
   FMaximizedQueryAreaHeaderBGBmp.Free;
 
   {$IFDEF MSWINDOWS}
-  UnRegisterHotKey(Handle, IdCopySQLHotKey);
+  Windows.UnregisterHotKey(FHotKeyWindow, IdCopySQLHotKey);
+  Windows.UnregisterHotKey(FHotKeyWindow, IdPasteSQLHotKey);
   GlobalDeleteAtom(IdCopySQLHotKey);
+  GlobalDeleteAtom(IdPasteSQLHotKey);
+  {$IFNDEF LCLWIN32}
+  DestroyHotKeyWindow(FHotKeyWindow);
+  {$ENDIF}
   {$ENDIF}
 
   FTrxQueryList.Free;
@@ -1378,6 +1417,11 @@ begin
     _('Refresh'), _('Refresh the result grid'),
     6, True, True, False, QueryRefreshClick,
     nil, nil, False);
+
+  // Port: captions of the history buttons that are wider than in English push the SQL editor to the right
+  // Port: captions of the history buttons that are wider than in English push the SQL editor, which starts at 144, to
+  // the right (FormCreate and RefreshPerspective place it)
+  FEditorShift := Max(0, CurrentGroup.Items['QueryRefreshBtn'].CaptionRight + 4 - 144);
 
   CurrentGroup := QueryToolbarContainer.AddGroup('Query', False, True);
   CurrentGroup.Space := 12;
@@ -2673,38 +2717,38 @@ end;
 procedure TQueryBrowserForm.DoQueryEditorChange;
 
 var
-  Lines: Integer;
+  Lines,
+  NewHeight: Integer;
 
 begin
   if not FIsLoading then
   begin
     // Recalculate height
-    if (not SQLEditorMaximized) and (
-      (FSQLEditor.Height <> FSQLEditor.Content.Count * FSQLEditor.LineHeight + 7) or
-      ((FSQLEditor.Content.Count > 10) and (FSQLEditor.Height <> 10 * FSQLEditor.LineHeight + 7))) then
+    if not SQLEditorMaximized then
     begin
-      if (FSQLEditor.Content.Count >= 3) and (FSQLEditor.Content.Count <= 10) then
-      begin
-        Lines := FSQLEditor.Content.Count;
-        FSQLEditor.ScrollBars := ssNone;
-      end
-      else
-        if (FSQLEditor.Content.Count > 10) then
-        begin
-          Lines := 10;
-          FSQLEditor.ScrollBars := ssVertical;
-        end
-        else
-        begin
-          Lines := 3;
-          FSQLEditor.ScrollBars := ssNone;
-        end;
+      // Three to ten lines, as the text needs. Add 4 pixels for the inner border above and below.
+      Lines := Max(3, Min(10, FSQLEditor.Content.Count));
+      NewHeight := Max(47, Min(200, Lines * FSQLEditor.LineHeight + 4));
 
-      // Add 4 pixels for the inner border above and below.
-      FSQLEditor.Height := Max(47, Min(200, Lines * FSQLEditor.LineHeight + 4));
-      QueryToolbarPnl.Height := FSQLEditor.Height + 9;
+      // Port: not below the height the handle was dragged to, at most half the window (ADR-0062)
+      NewHeight := Max(NewHeight, Min(ApplicationDM.Options.SQLEditorHeight, ClientHeight div 2));
+
+      FSQLEditor.Height := NewHeight;
+      if FSQLEditor.Content.Count > (NewHeight - 4) div FSQLEditor.LineHeight then
+        FSQLEditor.ScrollBars := ssVertical
+      else
+      begin
+        FSQLEditor.ScrollBars := ssNone;
+        // Port: Enter at the bottom scrolls before the editor has grown
+        FSQLEditor.TopLine := 1;
+      end;
+
+      QueryToolbarPnl.Height := NewHeight + 9;
       ToolbarPnl.Height := QueryToolbarPnl.Height +
         AdvancedQueryToolbarPnl.Height * Ord(ApplicationDM.Options.ShowAdvancedToolbar);
+
+      if Assigned(FEditorSizer) then
+        FEditorSizer.SetBounds(FSQLEditor.Left, FSQLEditor.Top + NewHeight, FSQLEditor.Width, 6);
     end;
 
     // Reset command indicators if the edit was just cleared.
@@ -2724,6 +2768,75 @@ begin
 
     // Refresh nav buttons, because the current query may have become different than the last
     RefreshQueryNavButtons;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// Port: the handle below the query editor (ADR-0062)
+procedure TQueryBrowserForm.EditorSizerMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
+  X, Y: Integer);
+
+begin
+  if Button = mbLeft then
+  begin
+    FEditorSizerDown := True;
+    FEditorSizerStartHeight := FSQLEditor.Height;
+    FEditorSizerStartY := Mouse.CursorPos.Y;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+
+var
+  Wanted: Integer;
+
+begin
+  if FEditorSizerDown and (Mouse.CursorPos.Y <> FEditorSizerStartY) then
+  begin
+    Wanted := Min(FEditorSizerStartHeight + Mouse.CursorPos.Y - FEditorSizerStartY, ClientHeight div 2);
+    if Wanted <= 47 then
+      Wanted := 0;
+    ApplicationDM.Options.SQLEditorHeight := Wanted;
+    DoQueryEditorChange;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
+  X, Y: Integer);
+
+begin
+  FEditorSizerDown := False;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerDblClick(Sender: TObject);
+
+begin
+  FEditorSizerDown := False;
+  ApplicationDM.Options.SQLEditorHeight := 0;
+  DoQueryEditorChange;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TQueryBrowserForm.EditorSizerPaint(Sender: TObject);
+
+var
+  I, Left: Integer;
+
+begin
+  with FEditorSizer.Canvas do
+  begin
+    Brush.Color := TabBorderColor;
+    Left := (FEditorSizer.Width - 30) div 2;
+    for I := 0 to 7 do
+      FillRect(Rect(Left + I * 4, 2, Left + I * 4 + 2, 4));
   end;
 end;
 
@@ -3150,7 +3263,7 @@ begin
     BusyAnimate.Show;
     BusyAnimationStart := True;
     BusyAnimate.Play(1, 74, -1);
-    SetCursor({$IFDEF MSWINDOWS}LoadCursor(0,IDC_APPSTARTING){$ELSE}Screen.Cursors[crAppStart]{$ENDIF});
+    SetCursor({$IFDEF LCLWIN32}LoadCursor(0,IDC_APPSTARTING){$ELSE}Screen.Cursors[crAppStart]{$ENDIF});
     Inc(FQueryRunningCount);
   end;
 end;
@@ -3172,7 +3285,7 @@ begin
     BusyAnimationStart := False;
     BusyAnimate.Stop;
 
-    SetCursor({$IFDEF MSWINDOWS}LoadCursor(0, IDC_ARROW){$ELSE}Screen.Cursors[crArrow]{$ENDIF});
+    SetCursor({$IFDEF LCLWIN32}LoadCursor(0, IDC_ARROW){$ELSE}Screen.Cursors[crArrow]{$ENDIF});
     FQueryRunningCount := 0;
   end;
 
@@ -4620,8 +4733,8 @@ begin
     except
     end;
 
-    hOtherWin := GetForegroundWindow;
-    GetWindowText(hOtherWin, S, 255);
+    hOtherWin := Windows.GetForegroundWindow;
+    Windows.GetWindowText(hOtherWin, S, 255);
     if (CompareText(Copy(S, 1, 4), 'zend') = 0) then
     begin
       CopySQLMode := MYX_QSSCM_KEYSTROKES;
@@ -4645,27 +4758,27 @@ begin
           CopySQLLang := MYX_QSSCL_PHP;
         end;
 
-    OtherThreadID := GetWindowThreadProcessID(hOtherWin, @aDwordvar);
-    if (AttachThreadInput(GetCurrentThreadID, OtherThreadID, True)) then
+    OtherThreadID := Windows.GetWindowThreadProcessID(hOtherWin, @aDwordvar);
+    if (Windows.AttachThreadInput(Windows.GetCurrentThreadID, OtherThreadID, True)) then
     begin
-      hFocusWin := GetFocus;
+      hFocusWin := Windows.GetFocus;
       if (hFocusWin <> 0) then
       begin
-        GetWindowText(hFocusWin, S, 255);
+        Windows.GetWindowText(hFocusWin, S, 255);
 
         if (CopySQLMode = MYX_QSSCM_KEYSTROKES) then
         begin
-          keybd_event(VK_CONTROL, 0, 0, 0);
-          keybd_event(Ord('C'), 0, 0, 0);
-          keybd_event(Ord('C'), 0, KEYEVENTF_KEYUP, 0);
-          keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
+          Windows.keybd_event(VK_CONTROL, 0, 0, 0);
+          Windows.keybd_event(Ord('C'), 0, 0, 0);
+          Windows.keybd_event(Ord('C'), 0, KEYEVENTF_KEYUP, 0);
+          Windows.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
           Sleep(100);
         end
         else
           if (CopySQLMode = MYX_QSSCM_MESSAGE) then
-            SendMessage(hFocusWin, WM_COPY, 0, 0);
+            Windows.SendMessage(hFocusWin, WM_COPY, 0, 0);
 
-        AttachThreadInput(GetCurrentThreadID, OtherThreadID, False);
+        Windows.AttachThreadInput(Windows.GetCurrentThreadID, OtherThreadID, False);
 
         Application.ProcessMessages;
 
@@ -4691,22 +4804,22 @@ begin
       else
         TntClipboard.AsWideText := FSQLEditor.Text;
 
-      SetForegroundWindow(hOtherWin);
+      Windows.SetForegroundWindow(hOtherWin);
       Windows.SetFocus(hFocusWin);
 
       if (PSQLStripped.copy_mode = MYX_QSSCM_KEYSTROKES) then
       begin
         Sleep(100);
-        keybd_event(VK_CONTROL, 0, 0, 0);
-        keybd_event(Ord('V'), 0, 0, 0);
-        keybd_event(Ord('V'), 0, KEYEVENTF_KEYUP, 0);
-        keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
+        Windows.keybd_event(VK_CONTROL, 0, 0, 0);
+        Windows.keybd_event(Ord('V'), 0, 0, 0);
+        Windows.keybd_event(Ord('V'), 0, KEYEVENTF_KEYUP, 0);
+        Windows.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0);
         Sleep(100);
         Application.ProcessMessages;
       end
       else
         if (PSQLStripped.copy_mode = MYX_QSSCM_MESSAGE) then
-          SendMessage(hFocusWin, WM_PASTE, 0, 0);
+          Windows.SendMessage(hFocusWin, WM_PASTE, 0, 0);
     end;
 end;
 {$ENDIF}
@@ -4736,7 +4849,7 @@ end;
 procedure TQueryBrowserForm.WMUpdateCommand(var Msg: TWMTimer);
 
 var
-  Temp: TMsg;
+  Temp: {$IFNDEF LCLWIN32}LCLType.{$ENDIF}TMsg;
 
 begin
   // Sometimes two messages are posted for one change. Remove the superfluous one.
@@ -6221,7 +6334,7 @@ begin
   begin
     R := ClientRect;
     Title := _('SQL Query Area');
-    {$IFDEF MSWINDOWS}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), R, DT_SINGLELINE or DT_NOCLIP or DT_CALCRECT);
+    {$IFDEF LCLWIN32}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), R, DT_SINGLELINE or DT_NOCLIP or DT_CALCRECT);
     QueryAreaHeaderPBox.Height := R.Bottom + 8;
   end;
 
@@ -6520,6 +6633,7 @@ begin
   if (SQLEditorMaximized <> FSQLEditorMaximized) then
   begin
     FSQLEditorMaximized := SQLEditorMaximized;
+    FEditorSizer.Visible := not FSQLEditorMaximized;
 
     //Keep Application Options in sync
     ApplicationDM.Options.MaximizeSQLEdit := FSQLEditorMaximized;
@@ -6564,13 +6678,13 @@ begin
       FSQLEditor.GutterWidth := 0;
 
       // No refresh button
-      FSQLEditor.Left := 144;
+      FSQLEditor.Left := 144 + FEditorShift;
 
       FSQLEditor.Top := 3;
 
       //No refresh button
       //FSQLEditor.Width := QueryToolbarPnl.Width - (862 - 587);
-      FSQLEditor.Width := QueryToolbarPnl.Width - (856 - 545);
+      FSQLEditor.Width := QueryToolbarPnl.Width - (856 - 545) - FEditorShift;
 
       FSQLEditor.Anchors := [akLeft, akTop, akRight];
 
@@ -7213,7 +7327,7 @@ begin
                           Format(_('The resultset has been exported to %s successfully.'),
                           [Filename]), myx_mtInformation, _('OK'))
                       else
-                        {$IFDEF MSWINDOWS}ShellExecuteW(Handle, 'OPEN', PWideChar(Filename), nil, nil, SW_SHOWNORMAL){$ELSE}OpenDocument(UTF8Encode(Filename)){$ENDIF};
+                        {$IFDEF LCLWIN32}ShellExecuteW(Handle, 'OPEN', PWideChar(Filename), nil, nil, SW_SHOWNORMAL){$ELSE}OpenDocument(UTF8Encode(Filename)){$ENDIF};
                     end
                     else
                       ShowError('Error', _('The file %s cannot be written.'), [Filename]);
@@ -8132,7 +8246,7 @@ begin
     DrawFlags := DT_SINGLELINE or DT_NOCLIP or DT_VCENTER;
 
     SetBkMode(Handle, TRANSPARENT);
-    {$IFDEF MSWINDOWS}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), CaptionRect, DrawFlags);
+    {$IFDEF LCLWIN32}Windows.{$ENDIF}DrawTextW(Handle, PWideChar(Title), Length(Title), CaptionRect, DrawFlags);
   end;
 end;
 

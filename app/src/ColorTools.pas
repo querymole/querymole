@@ -61,7 +61,7 @@ interface
 {$endif COMPILER_7_UP}
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, Graphics, ColorTypes;
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, Graphics, ColorTypes;
 
 type
   // Color formats, which can be handled by the library.

@@ -21,7 +21,7 @@ unit Main;
 interface
 
 uses
-  TntMenus, TntComCtrls, TntForms, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases{$ENDIF}, Messages, SysUtils,
+  TntMenus, TntComCtrls, TntForms, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases{$ENDIF}, Messages, SysUtils,
   Variants, Classes, Graphics, Controls, Forms, Options,
   Dialogs, Menus, MySQLConnection, AuxFuncs, ComCtrls, Sections,
   gnugettext, QueryBrowser, Contnrs, StdCtrls, Clipbrd,
@@ -157,7 +157,7 @@ type
 
     // Port: fills the Window menu with the running instances (AppInstanceMgmt); the LCL sends no WM_INITMENUPOPUP
     // outside Windows, there the menu item's OnClick, which the LCL calls when the submenu opens, does it.
-    {$IFDEF MSWINDOWS}
+    {$IFDEF LCLWIN32}
     procedure WMInitMenuPopup(var MSG: TWMInitMenuPopup); message WM_INITMENUPOPUP;
     {$ELSE}
     procedure WindowMIClick(Sender: TObject);
@@ -184,11 +184,11 @@ var
 implementation
 
 uses
-  ApplicationDataModule, MyxError, PNGTools, UpdateCheck, DevTools, AppPaths{$IFNDEF MSWINDOWS}, AppFonts{$ENDIF};
+  ApplicationDataModule, MyxError, PNGTools, UpdateCheck, DevTools, AppPaths{$IFNDEF LCLWIN32}, AppFonts{$ENDIF};
 
 {$R ../forms/Main.lfm}
 
-{$IFDEF MSWINDOWS}
+{$IFDEF LCLWIN32}
 function AddFontResourceExW(lpszFilename: PWideChar; fl: LongWord; pdv: Pointer): Integer; stdcall;
   external 'gdi32.dll' name 'AddFontResourceExW';
 {$ENDIF}
@@ -222,7 +222,7 @@ procedure TMainForm.FormCreate(Sender: TObject);
 
 begin
   InitForm(self);
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   WindowMI.OnClick := WindowMIClick;
   {$ENDIF}
 
@@ -974,7 +974,7 @@ begin
   // behind in the system, and a complete family.
   for I := Low(FontFiles) to High(FontFiles) do
     if FileExists(FontDir + FontFiles[I]) then
-      {$IFDEF MSWINDOWS}
+      {$IFDEF LCLWIN32}
       AddFontResourceExW(PWideChar(FontDir + FontFiles[I]), FR_PRIVATE, nil);
       {$ELSE}
       AddApplicationFont(UTF8Encode(FontDir + FontFiles[I]));
@@ -1254,7 +1254,7 @@ end;
 
 //----------------------------------------------------------------------------------------------------------------------
 
-{$IFDEF MSWINDOWS}
+{$IFDEF LCLWIN32}
 procedure TMainForm.WMInitMenuPopup(var MSG: TWMInitMenuPopup);
 
 begin

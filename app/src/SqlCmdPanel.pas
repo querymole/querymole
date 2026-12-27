@@ -5,7 +5,7 @@ unit SqlCmdPanel;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Controls,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Classes, Controls,
   Graphics,
   TntExtCtrls, TntComCtrls, TntClasses, TntStdCtrls, Forms,
   UniCodeEditor, UniCodeConsole, laz.VirtualTrees, VTCompat, TableDrag,

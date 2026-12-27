@@ -5,7 +5,7 @@ unit Toolbar;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, Classes, Graphics, Forms, ExtCtrls, PNGImage, Controls,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, Classes, Graphics, Forms, ExtCtrls, PNGImage, Controls,
   AuxFuncs, TntStdCtrls, TntExtCtrls, Contnrs, TntSysUtils, SysUtils, Themes,
   ActnList;
 
@@ -190,6 +190,8 @@ type
       CustomControl: TWinControl = nil;
       NoSpace: Boolean = False);
     destructor Destroy; override;
+    // Port: the right edge of the caption, 0 without one
+    function CaptionRight: Integer;
   private
     FToolbarItemGroup: TToolbarItemGroup;
     FName: WideString;
@@ -205,6 +207,7 @@ type
     FLblAtBottom: Boolean;
     FCustomControl: TWinControl;
     FNoSpace: Boolean;
+    FExtraWidth: Integer;
 
     FActionLink: TToolbarItemActionLink;
   protected
@@ -1211,6 +1214,7 @@ constructor TToolbarItem.Create(ToolbarItemGroup: TToolbarItemGroup;
   NoSpace: Boolean);
 var
   MeasureBmp: TBitmap;
+  Previous: TToolbarItem;
 begin
   inherited Create;
 
@@ -1324,6 +1328,31 @@ begin
       FBtnLbl.OnClick:=OnBtnClick;
     end;
   end;
+
+  // Port: a caption under its button can be wider than the button's place ("Aktualisieren") and then ran into the
+  // one before it: the item moves right by the overlap. Items aligned to the right keep their place.
+  FExtraWidth := 0;
+  if LblAtBottom and not AnchorRight and (FPNGBtn <> nil) and (FBtnLbl <> nil) and
+    (ToolbarItemGroup.FItemList.Count > 0) then
+  begin
+    Previous := TToolbarItem(ToolbarItemGroup.FItemList[ToolbarItemGroup.FItemList.Count - 1]);
+    if (Previous.FBtnLbl <> nil) and (Previous.FBtnLbl.Left + Previous.FBtnLbl.Width + 3 > FBtnLbl.Left) then
+    begin
+      FExtraWidth := Previous.FBtnLbl.Left + Previous.FBtnLbl.Width + 3 - FBtnLbl.Left;
+      FPNGBtn.Left := FPNGBtn.Left + FExtraWidth;
+      FBtnLbl.Left := FBtnLbl.Left + FExtraWidth;
+    end;
+  end;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+function TToolbarItem.CaptionRight: Integer;
+
+begin
+  Result := 0;
+  if FBtnLbl <> nil then
+    Result := FBtnLbl.Left + FBtnLbl.Width;
 end;
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -1451,6 +1480,8 @@ begin
 
   if (FBtnLbl<>nil) and not(FLblAtBottom) then
     Result := Result + FBtnLbl.Width + 8 * Ord(FPNGBtn<>nil);
+
+  Result := Result + FExtraWidth;   // Port: see the constructor
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

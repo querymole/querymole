@@ -127,8 +127,8 @@ the Windows and Linux versions; please report what you find. Building it yoursel
   ADR-0045): it looks the same on every desktop and does not follow the desktop's theme or dark mode.
 - **Windows:** the installer is not signed yet (SmartScreen warns once). SSH with Pageant and PuTTY keys has been
   tested less on Windows than on Linux.
-- The user interface is the original's, including its look and its English texts; some parts look different
-  under Qt on Linux than on Windows.
+- The user interface has the original's layout and English texts; under Qt controls look different from the original
+  and dialogs are flatter (ADR-0064).
 
 Details and the state of the Linux port: [docs/linux-port.md](docs/linux-port.md).
 
@@ -147,7 +147,7 @@ Please open an issue at **<https://github.com/querymole/querymole/issues>** with
 The full instructions are in [AGENTS.md](AGENTS.md) ("Toolchain" and "Everyday commands"). In short:
 
 - **Windows:** Lazarus 4.8 / FPC 3.2.2, MSYS2 with the UCRT64 toolchain (and PCRE from
-  `tools/windows/build-pcre.sh`), Python 3.
+  `tools/windows/build-pcre.sh`; Qt 6 from MSYS2), Python 3.
 - **Linux:** the Fedora distrobox created by `tools/distrobox-setup.sh` (Lazarus, FPC, the backend libraries,
   Python), entered with `distrobox enter freepascal`.
 

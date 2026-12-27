@@ -26,7 +26,7 @@ unit UniCodeConsole;
 interface
 
 uses UniCodeEditor, Unicode, Classes, Contnrs, Types,
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases{$ENDIF}, Messages, SysUtils, Controls, Math;
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases{$ENDIF}, Messages, SysUtils, Controls, Math;
 
 type
   TExecuteCommandProcedure = procedure(Cmd: WideString; Key: Word; Shift: TShiftState) of object;

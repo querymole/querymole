@@ -5,7 +5,7 @@ unit RegExTextImporter;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, laz.VirtualTrees, VTCompat, StdCtrls, TntStdCtrls, ExtCtrls, TntExtCtrls,
   TntForms, AuxFuncs, TntClasses, ComCtrls, TntComCtrls, RegExpr, Contnrs,
   Buttons, TntButtons, StrUtils, Menus, TntMenus, TntDialogs, Clipbrd,
@@ -377,6 +377,10 @@ begin
   FRegExecuted := False;
 
   InitForm(self);
+  // Port: translated captions are wider than these buttons
+  FitButtonRow([ExecuteNextRegExBtn, ExecuteRegExBtn]);
+  FitButtonRow([ExecuteSQLBtn, StoreSQLBtn, PreviewBtn]);
+  FitButtonRow([CreateNestedExpBtn]);
 
   if (Not(ApplicationDM.Options.RestoreWindowPos(self))) then
   begin

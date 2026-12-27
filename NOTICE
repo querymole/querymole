@@ -66,7 +66,7 @@ Fonts
 -----
 
 fonts/Vera*.ttf: Bitstream Vera Mono, Copyright (c) 2003 Bitstream, Inc. (Bitstream Vera licence, the text is in
-the fonts and in licenses/fonts/). fonts/tahoma.ttf and tahomabd.ttf (Linux and macOS packages only): the "Tahoma"
+the fonts and in licenses/fonts/). fonts/tahoma.ttf and tahomabd.ttf: the "Tahoma"
 stand-in of the Wine project, Copyright (c) 2004 Larry Snyder, based on Bitstream Vera Sans, under the GNU Lesser
 General Public License 2.1 or later (third_party/fonts/wine-tahoma/, ADR-0028).
 

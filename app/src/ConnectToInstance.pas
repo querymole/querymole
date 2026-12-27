@@ -5,7 +5,7 @@ unit ConnectToInstance;
 interface
 
 uses
-  gnugettext, {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, {$IFDEF MSWINDOWS}WinSock,{$ELSE}Sockets,{$ENDIF} Messages, SysUtils, Variants, Classes, Graphics, Controls,
+  gnugettext, {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, {$IFDEF MSWINDOWS}WinSock,{$ELSE}Sockets,{$ENDIF} Messages, SysUtils, Variants, Classes, Graphics, Controls,
   Forms, Dialogs, ExtCtrls, StdCtrls, ComCtrls, Buttons, Menus, Grids,
   PNGImage, myx_util_public_interface, myx_public_interface, AuxFuncs, MySQLConnection,
   Options, OptionsEditor, MyxError, Math, SSHTunnelDialog,
@@ -115,6 +115,7 @@ type
     procedure UsernameCBoxKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure DetailsBtnClick(Sender: TObject);
+    procedure ModernShow(Sender: TObject);
     procedure OKBtnClick(Sender: TObject);
     procedure ClearFieldsBtnClick(Sender: TObject);
     procedure CancelBtnClick(Sender: TObject);
@@ -189,7 +190,7 @@ type
 implementation
 
 uses
-  PNGTools, CommonFuncs, SSHConnect, SSHConnectUI;
+  PNGTools, CommonFuncs, SSHConnect, SSHConnectUI, ModernLook;
 
 {$R ../forms/ConnectToInstance.lfm}
 
@@ -268,7 +269,7 @@ begin
   SkipConnecting := False;
 
   AdvancedOptionsPageControl.TabHeight := 1;
-  {$IFNDEF MSWINDOWS}
+  {$IFNDEF LCLWIN32}
   // Port: see AuxFuncs; the original's strip is 1 pixel high plus the 3D border of the tab control
   HidePageControlTabs(Self, AdvancedOptionsPageControl, AdvancedOptionsPageControl.TabHeight + 4);
   {$ENDIF}
@@ -282,6 +283,17 @@ procedure TConnectToInstanceForm.FormCreate(Sender: TObject);
 
 begin
   MYXCommonOptions.RestoreWindowPos(self, False);
+  if ModernDialogs then
+    OnShow := ModernShow;   // Port: see unit ModernLook
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TConnectToInstanceForm.ModernShow(Sender: TObject);
+
+begin
+  FlattenPages(AdvancedOptionsPageControl);
+  FlattenGroupBoxes(Self);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

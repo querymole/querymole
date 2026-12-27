@@ -146,6 +146,11 @@ begin
     Dlg.Position := poMainFormCenter;
     Dlg.Caption := RevivalProductName + ' - ' + _('Updates');
     Dlg.ClientWidth := 440;
+    // Port: name the font as the .lfm forms do; without it macOS gives the check boxes its own, larger one
+    {$IFDEF LCLQT6}
+    Dlg.Font.Name := 'Tahoma';
+    Dlg.Font.Height := -11;
+    {$ENDIF}
     Msg := TLabel.Create(Dlg);
     Msg.Parent := Dlg;
     Msg.AutoSize := False;

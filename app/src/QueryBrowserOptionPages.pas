@@ -22,7 +22,7 @@ unit QueryBrowserOptionPages;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ComCtrls, Options, TntStdCtrls, AuxFuncs, TntComCtrls, Math;
 
 type
@@ -89,6 +89,10 @@ const
 
 procedure TQueryBrowserOptionPagesForm.FormCreate(Sender: TObject);
 
+var
+  Bmp: TBitmap;
+  W: Integer;
+
 begin
   // revival: before InitForm, so that the new group gets the same font and group box adjustments (ADR-0050)
   CreateExportControls;
@@ -102,6 +106,30 @@ begin
   // the original's box spans the group; its click area would cover the new one
   AssociateFileExtensionsCBox.Width := FUpdateCheckCBox.Left - AssociateFileExtensionsCBox.Left - 10;
   InitForm(self);
+  // Port: half the group is too narrow for the (translated) text of the original's box: the new one takes only what
+  // its own text needs
+  Bmp := TBitmap.Create;
+  try
+    // the right column of "Display Options" moves left when its longest text would run over the frame
+    Bmp.Canvas.Font.Assign(HideTabWhenOneOpenCBox.Font);
+    W := HideTabWhenOneOpenCBox.Left + Bmp.Canvas.TextWidth(HideTabWhenOneOpenCBox.Caption) + 24 -
+      (HideTabWhenOneOpenCBox.Parent.Width - 8);
+    if W > 0 then
+    begin
+      HideTabWhenOneOpenCBox.Left := HideTabWhenOneOpenCBox.Left - W;
+      ShowMouseCursorToolbarGroupCBox.Left := HideTabWhenOneOpenCBox.Left;
+      ToolbarGradientCBox.Width := HideTabWhenOneOpenCBox.Left - ToolbarGradientCBox.Left - 4;
+      ShowAdvancedToolbarMI.Width := ToolbarGradientCBox.Width;
+      ShowFieldOverlayImagesCBox.Width := ToolbarGradientCBox.Width;
+    end;
+    Bmp.Canvas.Font.Assign(FUpdateCheckCBox.Font);
+    W := Bmp.Canvas.TextWidth(FUpdateCheckCBox.Caption) + 24;
+  finally
+    Bmp.Free;
+  end;
+  FUpdateCheckCBox.Left := FUpdateCheckCBox.Left + FUpdateCheckCBox.Width - W;
+  FUpdateCheckCBox.Width := W;
+  AssociateFileExtensionsCBox.Width := FUpdateCheckCBox.Left - AssociateFileExtensionsCBox.Left - 6;
   // Port: the product's name in the (translated) caption (ADR-0030)
   AssociateFileExtensionsCBox.Caption := StringReplace(AssociateFileExtensionsCBox.Caption, 'Query Browser',
     RevivalProductName, []);
@@ -149,22 +177,23 @@ procedure TQueryBrowserOptionPagesForm.CreateExportControls;
 
 begin
   // like the page's other groups: same width and spacing, below "Various"; coordinates as in the original's forms
-  // (counted from the frame's top, AdjustGroupBoxes moves them)
+  // (counted from the frame's top, AdjustGroupBoxes moves them); the first row not higher than 19, or the lists lose
+  // their top pixel
   FExportGB := TTntGroupBox.Create(Self);
   FExportGB.Parent := BrowserTabSheet;
   FExportGB.SetBounds(TntGroupBox2.Left, TntGroupBox2.Top + TntGroupBox2.Height + 9, TntGroupBox2.Width, 75);
   FExportGB.Anchors := [akLeft, akTop, akRight];
   FExportGB.Caption := _('CSV / TSV Export');
 
-  AddLabel(_('Separator:'), 8, 70, 17);
-  FSeparatorCB := AddCombo(82, 100, 17, csDropDown, [_('Comma'), _('Semicolon'), _('Tab')]);
-  AddLabel(_('Quotes:'), 188, 52, 17);
-  FQuotingCB := AddCombo(244, 120, 17, csDropDownList, [_('Text columns'), _('When needed'), _('All values')]);
-  AddLabel(_('Line breaks:'), 370, 76, 17);
-  FLineBreaksCB := AddCombo(450, 95, 17, csDropDownList, [_('System'), 'LF', 'CR LF']);
+  AddLabel(_('Separator:'), 8, 70, 19);
+  FSeparatorCB := AddCombo(82, 100, 19, csDropDown, [_('Comma'), _('Semicolon'), _('Tab')]);
+  AddLabel(_('Quotes:'), 188, 52, 19);
+  FQuotingCB := AddCombo(244, 120, 19, csDropDownList, [_('Text columns'), _('When needed'), _('All values')]);
+  AddLabel(_('Line breaks:'), 370, 76, 19);
+  FLineBreaksCB := AddCombo(450, 95, 19, csDropDownList, [_('System'), 'LF', 'CR LF']);
 
-  FHeaderCBox := AddCheck(_('Column names in the first line'), 16, 270, 48);
-  FBOMCBox := AddCheck(_('UTF-8 byte order mark (for Excel)'), 290, 260, 48);
+  FHeaderCBox := AddCheck(_('Column names in the first line'), 16, 270, 49);
+  FBOMCBox := AddCheck(_('UTF-8 byte order mark (for Excel)'), 290, 260, 49);
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

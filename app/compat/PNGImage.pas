@@ -9,7 +9,7 @@ unit PNGImage;
 interface
 
 uses
-  {$IFDEF MSWINDOWS}Windows{$ELSE}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, SysUtils, Graphics, GraphType, IntfGraphics, FPImage;
+  {$IFDEF LCLWIN32}Windows{$ELSE}{$IFDEF MSWINDOWS}Windows, {$ENDIF}LCLIntf, LCLType, WinAliases, Types{$ENDIF}, Classes, SysUtils, Graphics, GraphType, IntfGraphics, FPImage;
 
 type
   TPNGObject = class(TPortableNetworkGraphic)
@@ -63,7 +63,7 @@ var
   end;
 
 begin
-  {$IFDEF MSWINDOWS}
+  {$IFDEF LCLWIN32}
   Img := TLazIntfImage.Create(0, 0, [riqfRGB, riqfAlpha]);
   Bmp := TBitmap.Create;
   try
