@@ -18,7 +18,7 @@ uses
   QueryBrowserOptionPages, ApplicationDataModule,
   Sections, InstanceSections, Toolbar, RegExTextImporter, ColorTypes, ColorTools,
   UCEShared, UCEHighlighter, UniCodeEditor, UCEEditorKeyCommands, UniCodeConsole,
-  StringContainers, UCESQLHighlighter, MySQLResultSet, MySQLResultSetFieldViewer, MySQLResultSetControls, EditorTableVTEdit, EditorTableVTFKEdit, EditorTable, SQLErrorGrid, SchemataTreeView, SchemaSelection, EmbeddedWB, LexicalTools, SqlCmdPanel, ScriptPanel, TableDrag, QueryBrowser, UpdateCheck, Main, DevMenuSmoke{$IFNDEF MSWINDOWS}, QtStyle, AppFonts, Math{$ENDIF};
+  StringContainers, UCESQLHighlighter, MySQLResultSet, MySQLResultSetFieldViewer, MySQLResultSetControls, EditorTableVTEdit, EditorTableVTFKEdit, EditorTable, SQLErrorGrid, SchemataTreeView, SchemaSelection, EmbeddedWB, LexicalTools, SqlCmdPanel, ScriptPanel, TableDrag, QueryBrowser, UpdateCheck, ScriptSelfTest, Main, DevMenuSmoke{$IFNDEF MSWINDOWS}, QtStyle, AppFonts, Math{$ENDIF};
 
 {$IFNDEF MSWINDOWS}
 procedure xmlInitParser; cdecl; external 'xml2';
@@ -216,6 +216,13 @@ begin
     else if (ParamStr(I) = '--selftest-test-connection') and (I + 2 <= ParamCount) then
     begin
       RunTestConnectionSelftest(ParamStr(I + 1), ParamStr(I + 2));
+      Exit;
+    end
+    else if ParamStr(I) = '--selftest-script' then
+    begin
+      ApplicationDM := TApplicationDM.Create(nil);
+      ApplicationDM.LoadOptions;
+      RunScriptSelftest(ParamStr(I + 1));
       Exit;
     end
     else if ParamStr(I) = '--selftest-update' then

@@ -141,6 +141,7 @@ python tools/drop_routines.py app/src/<Unit>.pas Name1 Name2   # remove unused r
 querymole.exe -datadir <tmp> --shot-connect out.png                     # screenshot of the dialog (and out_details.png)
 querymole.exe -datadir <tmp> -u root -p <pwd> -h 127.0.0.1 -P <port> --selftest-connect out.txt
 querymole.exe ... --selftest-dialog out.txt                              # drives the connect dialog
+querymole.exe ... --selftest-script out.txt                              # runs scripts through the script panel, checks what arrived
 querymole.exe -datadir <tmp> --shot-options <base>                        # options dialog -> <base>_default.png, _connections.png,
                                                                           #   _connection.png (first stored connection selected)
 querymole.exe -datadir <tmp> --shot-ssh out.png                         # SSH tunnel dialog, filled from the last stored connection

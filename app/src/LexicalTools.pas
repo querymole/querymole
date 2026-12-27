@@ -226,6 +226,7 @@ type
     procedure ReadBuffer; virtual;
   public
     function NextToken: WideChar;
+    procedure IncludeDollarSigns(const Delimiter: WideString);
     procedure Initialize(Stream: TStream; State: TTokenizerState; IsANSI: Boolean);
     function SourcePosition: Integer;
     function TokenFloat: Extended;
@@ -2766,6 +2767,38 @@ begin
   end;
 
   FToken := Result;
+end;
+
+//----------------------------------------------------------------------------------------------------------------------
+
+procedure TSQLTokenizer.IncludeDollarSigns(const Delimiter: WideString);
+
+// Port: a symbol ends at a $ (see UnicodeIsIdentifierPart), but MySQL allows $ in a name. For the one place that needs
+// the whole name (the script panel's USE) this extends the current symbol over it, up to the given delimiter.
+
+  //--------------- local function --------------------------------------------
+
+  function AtDelimiter: Boolean;
+
+  var
+    I: Integer;
+
+  begin
+    Result := Delimiter <> '';
+    for I := 1 to Length(Delimiter) do
+      if (FSourcePtr + I - 1)^ <> Delimiter[I] then
+        Exit(False);   // at the latest at the null character that ends the buffer
+  end;
+
+  //--------------- end local function -----------------------------------------
+
+begin
+  if FToken = toSymbol then
+    while (FSourcePtr^ = '$') and not AtDelimiter do
+      repeat
+        if not AdvanceSource then
+          Break;
+      until not UnicodeIsIdentifierPart(Word(FSourcePtr^));
 end;
 
 //----------------------------------------------------------------------------------------------------------------------

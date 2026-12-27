@@ -115,7 +115,8 @@ end;
 
 function UnicodeIsIdentifierPart(C: UCS4Char): Boolean;
 begin
-  Result := (C <= $FFFF) and (TCharacter.IsLetterOrDigit(WideChar(C)) or (C = Ord('_')) or (C = Ord('$')));
+  // not $, as in the original's table: the script panel must find a delimiter like $$ directly after a word
+  Result := (C <= $FFFF) and (TCharacter.IsLetterOrDigit(WideChar(C)) or (C = Ord('_')));
 end;
 
 function UnicodeIsNumber(C: UCS4Char): Boolean;

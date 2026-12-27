@@ -1438,6 +1438,7 @@ begin
                 until not (Token in [toWhiteSpace, toSLComment, toMLComment]);
                 if Token <> toEOF then
                 begin
+                  FTokenizer.IncludeDollarSigns(CurrentDelimiter);   // Port: "USE a$b"
                   NewSchema := FTokenizer.TokenString;
                   if Token = toStringLit then
                     NewSchema := Unquote(NewSchema);

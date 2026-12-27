@@ -157,7 +157,7 @@ for entry in "${matrix[@]}"; do
   fi
 
   # the application itself: connect through the ported code, once via the command line path and
-  # once by driving the connect dialog (needs app/bin/querymole and `python tools/prepare_runtime.py`)
+  # once by driving the connect dialog, then scripts through the script panel (needs app/bin/querymole and `python tools/prepare_runtime.py`)
   app_result="n/a"
   # a virtual X server keeps the windows off the desktop (and works without one)
   xvfb=(); if run sh -c 'command -v xvfb-run' >/dev/null 2>&1; then xvfb=(xvfb-run -a); fi
@@ -165,12 +165,12 @@ for entry in "${matrix[@]}"; do
     data_dir="${TMPDIR:-/tmp}/qbr-matrix-data"
     mkdir -p "$data_dir"
     app_result="PASS"
-    for mode in selftest-connect selftest-dialog; do
+    for mode in selftest-connect selftest-dialog selftest-script; do
       report="$data_dir/$mode.txt"
       rm -f "$report"
       run timeout 60 "${xvfb[@]}" "$APP" -datadir "$data_dir" -u root -p "$password" -h 127.0.0.1 -P "$port" "--$mode" "$report" \
         >/dev/null 2>&1
-      if ! grep -qE '^(dialog )?connected' "$report" 2>/dev/null; then
+      if ! grep -qE '^((dialog )?connected|script ok)' "$report" 2>/dev/null; then
         app_result="FAIL"
         # what the program reported, or the first line of its error file
         why=$(head -1 "$report" 2>/dev/null || true)
