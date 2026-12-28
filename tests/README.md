@@ -33,6 +33,9 @@ Everything the test workflow (`.github/workflows/test.yml`, ADR-0046) checks on 
 podman (not inside the distrobox): `tests/ci.sh [--only mysql:8.4]`. It builds the backend, the program (GTK2 as a
 compile check, Qt6 for the tests) and the tests in the image `tests/ci/Containerfile`, then runs the server matrix.
 
+On a Mac: `tests/ci-macos.sh` builds the backend and the tests and runs them against one throw-away MySQL 8.4 server from
+Homebrew (`brew install mysql@8.4`; ADR-0066), as the `macos` job of the test workflow does.
+
 The SSH tunnel tests (`test_ssh_tunnel.pas`, ADR-0048) need an OpenSSH server that reaches the database server, and
 its keys: `QBR_TEST_SSH_PORT` and `QBR_TEST_SSH_DIR` (with `id_ed25519`, `id_ed25519_pass` (passphrase `qbr-pass`)
 and their `.pub` files; user `qbr`, password `qbr-test`). `tests/run-matrix.sh` builds `tests/ci/sshd`, makes the keys

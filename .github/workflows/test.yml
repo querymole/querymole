@@ -5,6 +5,8 @@
 #          program's self-tests against all six servers of tests/run-matrix.sh (MySQL 5.7, 8.0, 8.4, 9, MariaDB
 #          10.11, 11.4) in throw-away podman containers.
 # Windows: ./build.sh --backend --runtime, a build check only: the runner cannot start the Linux server containers.
+# macOS:   tests/ci-macos.sh -> backend and FPCUnit tests against one MySQL 8.4 server from Homebrew (ADR-0066; the runner
+#          has no containers). The program itself is built by release.yml and screenshots.yml.
 name: test
 
 on:
@@ -24,6 +26,8 @@ concurrency:
 
 env:
   LAZARUS_INSTALLER: https://downloads.sourceforge.net/project/lazarus/Lazarus%20Windows%2064%20bits/Lazarus%204.8/lazarus-4.8-fpc-3.2.2-win64.exe
+  LAZARUS_MACOS: https://downloads.sourceforge.net/project/lazarus/Lazarus%20macOS%20aarch64/Lazarus%204.8
+  FPC_MACOS_DMG: fpc-3.2.4rc1a.intelarm64-macosx.dmg
 
 jobs:
   linux:
@@ -83,3 +87,32 @@ jobs:
           if (-not (Test-Path C:\lazarus\lazbuild.exe)) { throw 'Lazarus installation failed' }
       - name: Build
         run: ./build.sh --backend --runtime
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the Homebrew packages and the server
+        run: brew install cmake ninja pkgconf glib libxml2 pcre mariadb-connector-c libssh mysql@8.4
+      # only the compiler: the tests need no Lazarus
+      - name: Cache the FPC download
+        id: fpc
+        uses: actions/cache@v5
+        with:
+          path: tools/cache/fpc-macos
+          key: fpc-3.2.4rc1a-macos-aarch64
+      - name: Download FPC
+        if: steps.fpc.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools/cache/fpc-macos
+          curl -fsSL -A Wget -o "tools/cache/fpc-macos/$FPC_MACOS_DMG" "$LAZARUS_MACOS/$FPC_MACOS_DMG"
+      - name: Install FPC
+        run: |
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "tools/cache/fpc-macos/$FPC_MACOS_DMG"
+          sudo installer -pkg "$(find "$mnt" -maxdepth 2 -name '*.pkg' | head -1)" -target /
+          hdiutil detach "$mnt"
+          fpc -iTP -iTO
+      - name: Build and test
+        run: tests/ci-macos.sh
