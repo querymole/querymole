@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Builds the macOS preview package (ADR-0059): QueryMole.app with the Qt6 widgetset, in a disk image. Run on a Mac
+# Builds the macOS package (ADR-0059, ADR-0066): QueryMole.app with the Qt6 widgetset, in a disk image. Run on a Mac
 # with Apple Silicon that has what tools/macos-setup.sh installs (Homebrew packages including qtbase, Lazarus 4.8).
 #
 #   tools/package-macos.sh              build everything, write dist/QueryMole-<version>-macos-arm64.dmg

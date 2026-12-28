@@ -67,8 +67,10 @@ export disabled while loading, empty BLOBs, expression defaults in the table edi
 - The update from 0.1.0-alpha.9 to 1.0.0-beta.1 on both platforms (the alpha.9 program has to find it).
 - Faults found: fixed on `master` and in the next beta or candidate.
 
-**macOS preview next to 1.0.0** (ADR-0059; does not hold up 1.0.0): ~~package script and release job~~ (built on GitHub
-2026-12-25), ~~tried on a Mac~~ (owner, 2026-12-25), merged; released as a preview from 1.0.0-rc.1.
+**macOS supported from 1.0.0** (ADR-0066, amends ADR-0059; 1.0.0 waits for it): ~~package script and release job~~ (built
+on GitHub 2026-12-25), ~~first try on a Mac~~ (owner, 2026-12-25), ~~required job in the release workflow~~. Left:
+- the checklist `docs/macos-manual-test.md` on a Mac (owner), then fixes and another release candidate;
+- the first run of the macOS job in the test workflow (`tests/ci-macos.sh`, written without a Mac).
 
 **Windows build on MSYS2 UCRT64** (ADR-0060, 2026-12-25): MINGW64 lost libmariadbclient and MSYS2 dropped PCRE1, so
 the release and test workflows failed from 2026-12-23. ~~Scripts and workflows switched~~, ~~tried on Windows~~ (owner,
@@ -85,7 +87,7 @@ Connection, SSH Tunnel dialog layout, Type/Port alignment), the macOS preview, t
 through GitHub's forwarding of the old repository address).
 
 **1.0.0**
-- No open fault that blocks the release; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.
+- No open fault that blocks the release, on Windows, Linux or macOS; release notes for 1.0.0 summarise everything since 0.1.0-alpha.9.
 - `README.md` without the beta warning.
 
 **After 1.0.0 (minor releases)**
@@ -97,15 +99,15 @@ through GitHub's forwarding of the old repository address).
   branch, merged after 1.0.0; what is asked of libdbspec: `docs/libdbspec-requests.md`).
 - The modern icon set (branch `design/modern-icons`; its ADR needs a free number before it is merged, master uses
   0053 to 0055).
-- macOS as a supported platform after the preview (ADR-0059: notarisation, updates, Intel); PostgreSQL and others
-  behind the driver seam (ADR-0010).
+- macOS: notarisation (needs an Apple Developer account) and updates in the program (ADR-0066, ADR-0037).
+- PostgreSQL and others behind the driver seam (ADR-0010).
 
 ## Next
 
 The port is complete (connect dialog, main window, editor, dialogs, packaging for Windows and Linux; ADR-0047), so
 the old step list is gone; the git history has it. What comes next is "Road to 1.0.0" above. State of the platforms:
 Linux builds with Qt6 and ships as a self-updating AppImage (ADR-0027, 0037, 0044; `docs/linux-port.md`), Windows as
-an installer (ADR-0014); macOS is a preview with Qt6 (ADR-0059; `docs/macos-setup.md`).
+an installer (ADR-0014); macOS with Qt6 as a disk image, supported from 1.0.0 (ADR-0059, ADR-0066; `docs/macos-setup.md`).
 
 ## Backlog and ideas
 

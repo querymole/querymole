@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>The classic MySQL Query Browser, revived for current MySQL and MariaDB.</b><br>
-  Windows · Linux · macOS (preview)
+  Windows · Linux · macOS
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 ---
 
 **QueryMole** brings back the **MySQL Query Browser** (2006): the original Windows user interface, rebuilt with
-Free Pascal and Lazarus so that it runs on Windows and Linux, against MySQL 5.7 to 9 and MariaDB 10.11 and 11.4.
+Free Pascal and Lazarus so that it runs on Windows, Linux and macOS, against MySQL 5.7 to 9 and MariaDB 10.11 and 11.4.
 The look and behaviour are those of the original (ADR-0001); new features are added on top, off by default (ADR-0047).
 
 > [!WARNING]
@@ -92,18 +92,18 @@ version are copied from `~/.mysqlgui/`. `QueryMole.AppImage` updates itself in p
 the version in its name has no updater. Keep it in a folder you can write to (for example `~/Applications`).
 
 </td></tr>
-<tr><td><b>macOS</b></td><td>
+<tr><td><b>macOS</b><br>Apple Silicon</td><td>
 
-A **preview** for Apple Silicon, macOS 15 or newer (ADR-0059): `QueryMole-<version>-macos-arm64.dmg`. Drag
-`QueryMole.app` to Applications. The package is not notarised, so macOS refuses to open it at first; remove the
-quarantine flag once:
+For Macs with Apple Silicon and macOS 15 or newer, supported from 1.0.0 on (ADR-0066): open
+`QueryMole-<version>-macos-arm64.dmg` and drag `QueryMole.app` to Applications. The package is not notarised, so macOS
+refuses to open it at first; remove the quarantine flag once in Terminal:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/QueryMole.app
 ```
 
-It has no updater. Settings are kept in `~/Library/Application Support/QueryMole/`. The preview is less tested than
-the Windows and Linux versions; please report what you find. Building it yourself: `docs/macos-setup.md`.
+It does not update itself: download the next version and replace the app. Settings are kept in
+`~/Library/Application Support/QueryMole/`. Building it yourself: `docs/macos-setup.md`.
 
 </td></tr>
 </table>
@@ -125,6 +125,9 @@ the Windows and Linux versions; please report what you find. Building it yoursel
 - **Linux:** no "OS specific" password storage, only "Plaintext" and "Obscured" (ADR-0021); no global hot keys
   (ADR-0022). From 0.1.0-alpha.6 on the Linux version uses Qt 6 with Qt's Fusion style instead of GTK2 (ADR-0044,
   ADR-0045): it looks the same on every desktop and does not follow the desktop's theme or dark mode.
+- **macOS:** the package is not notarised and has no updater; both are planned for a later 1.x release (ADR-0066). No
+  "OS specific" password storage (Keychain), as on Linux (ADR-0021), and Qt's Fusion style instead of the native look.
+  Intel Macs and macOS versions before 15 are not supported.
 - **Windows:** the installer is not signed yet (SmartScreen warns once). SSH with Pageant and PuTTY keys has been
   tested less on Windows than on Linux.
 - The user interface has the original's layout and English texts; under Qt controls look different from the original
@@ -150,6 +153,7 @@ The full instructions are in [AGENTS.md](AGENTS.md) ("Toolchain" and "Everyday c
   `tools/windows/build-pcre.sh`; Qt 6 from MSYS2), Python 3.
 - **Linux:** the Fedora distrobox created by `tools/distrobox-setup.sh` (Lazarus, FPC, the backend libraries,
   Python), entered with `distrobox enter freepascal`.
+- **macOS:** Homebrew packages from `tools/macos-setup.sh`, Lazarus 4.8 / FPC by hand (`docs/macos-setup.md`).
 
 ```bash
 git submodule update --init      # once, for third_party/velopack-pas
@@ -158,7 +162,8 @@ git submodule update --init      # once, for third_party/velopack-pas
 tests/run-matrix.sh              # test suite against all six servers (Linux; needs podman)
 ```
 
-Packages: `tools/package.sh` (Windows zip) and `tools/package-appimage.sh [--velopack]` (Linux AppImage).
+Packages: `tools/package.sh` (Windows zip), `tools/package-appimage.sh [--velopack]` (Linux AppImage) and
+`tools/package-macos.sh` (macOS disk image).
 
 ## How it is made
 

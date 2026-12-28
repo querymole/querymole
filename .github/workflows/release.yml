@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Builds the release packages and publishes them as one GitHub release (ADR-0040).
 #
-#   push of a tag v<VERSION>   build Windows and Linux, then publish both into the release of that tag; the macOS
-#                              preview (ADR-0059) is added to the release afterwards and never holds it up
+#   push of a tag v<VERSION>   build Windows, Linux and macOS, then publish all three into the release of that tag;
+#                              if one of them fails, nothing is published (ADR-0066)
 #   manual run (Actions tab)   build only; the packages are kept as workflow artifacts, nothing is published
 #
 # Windows: tools/package.sh --velopack -> portable zip, QueryMole-win-Setup.exe and the update feed (channel win).
 # Linux:   tools/package-appimage.sh --velopack -> AppImage, the self-updating AppImage and the feed (channel linux).
-# macOS:   tools/package-macos.sh -> QueryMole-<version>-macos-arm64.dmg (preview, no updates, ADR-0059).
+# macOS:   tools/package-macos.sh -> QueryMole-<version>-macos-arm64.dmg (no updates, ADR-0059, ADR-0066).
 # The tag must match the VERSION file; release notes come from docs/release-notes/<VERSION>.md if it exists.
 name: release
 
@@ -178,10 +178,9 @@ jobs:
             dist/Releases-linux/
             dist/QueryMole-*-x86_64.AppImage
 
-  # ADR-0059: a preview; a failure here leaves the Windows and Linux release alone
+  # ADR-0066: a supported platform; a failure here stops the release like one on Windows or Linux
   macos:
     runs-on: macos-15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
         with:
@@ -245,7 +244,7 @@ jobs:
         if: always()
         with:
           name: macos
-          if-no-files-found: warn
+          if-no-files-found: error
           path: |
             dist/QueryMole-*-macos-arm64.dmg
             dist/macos-connect*.png
@@ -253,7 +252,7 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -274,6 +273,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(tr -d '[:space:]' < VERSION)"
+          # before anything is published: a release has all its packages or does not exist
+          ls out/windows/QueryMole-*-win64.zip out/linux/QueryMole-*-x86_64.AppImage out/macos/QueryMole-*-macos-arm64.dmg
           pre=""
           case "$version" in *-*) pre="--pre" ;; esac
           repo="https://github.com/${GITHUB_REPOSITORY}"
@@ -281,37 +282,16 @@ jobs:
             --tag "$GITHUB_REF_NAME" --releaseName "QueryMole $version" $pre --publish --token "$GH_TOKEN"
           tools/cache/vpk/vpk upload github --outputDir out/linux/Releases-linux --channel linux --repoUrl "$repo" \
             --tag "$GITHUB_REF_NAME" --releaseName "QueryMole $version" $pre --publish --merge --token "$GH_TOKEN"
-          # the plain packages of ADR-0026 next to Velopack's: portable zip and the AppImage without updater, and the
-          # checksums of the four files users download
+          # the plain packages of ADR-0026 next to Velopack's: portable zip and the AppImage without updater, the macOS
+          # disk image, and the checksums of the five files users download
           {
             (cd out/windows/Releases && sha256sum QueryMole-win-Setup.exe)
             (cd out/windows && sha256sum QueryMole-*-win64.zip)
             (cd out/linux/Releases-linux && sha256sum QueryMole.AppImage)
             (cd out/linux && sha256sum QueryMole-*-x86_64.AppImage)
+            (cd out/macos && sha256sum QueryMole-*-macos-arm64.dmg)
           } > SHA256SUMS
           gh release upload "$GITHUB_REF_NAME" out/windows/QueryMole-*-win64.zip out/linux/QueryMole-*-x86_64.AppImage \
-            SHA256SUMS --clobber
+            out/macos/QueryMole-*-macos-arm64.dmg SHA256SUMS --clobber
           notes="docs/release-notes/$version.md"
           if [ -f "$notes" ]; then gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"; fi
-
-  # the macOS preview joins the release that publish created, with its line in SHA256SUMS
-  publish-macos:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [publish, macos]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
-        with:
-          name: macos
-          path: out/macos
-      - name: Add the macOS preview to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ls out/macos/QueryMole-*-macos-arm64.dmg >/dev/null
-          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir out
-          (cd out/macos && sha256sum QueryMole-*-macos-arm64.dmg) >> out/SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" out/macos/QueryMole-*-macos-arm64.dmg out/SHA256SUMS --clobber

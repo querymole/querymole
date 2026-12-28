@@ -63,16 +63,17 @@ Related.
 | [0052](0052-connect-animation-start-without-connection-automatic-update-check.md) | Connect animation, starting without a connection, automatic update check | Accepted (implemented) |
 | [0053](0053-groups-in-the-connect-dialog-and-stored-ssh-password.md) | Groups in the connect dialog's list, and the stored SSH password | Accepted (implemented) |
 | [0054](0054-server-profiles-and-capabilities-manticore-first.md) | Server profiles and capabilities for MySQL-protocol servers, Manticore first | Proposed; detection rules and capability table amended by ADR-0058 |
-| [0055](0055-version-numbers-from-1-0-0.md) | Version numbers from 1.0.0 on | Accepted; one exception to the feature freeze in ADR-0063 |
+| [0055](0055-version-numbers-from-1-0-0.md) | Version numbers from 1.0.0 on | Accepted; one exception to the feature freeze in ADR-0063; macOS included by ADR-0066 |
 | [0056](0056-connection-character-set-utf8mb4.md) | The connection uses utf8mb4 | Accepted |
 | [0057](0057-memory-guard-for-large-result-sets.md) | A memory guard for large result sets | Proposed (1.1.0) |
 | [0058](0058-server-knowledge-from-libdbspec.md) | Server knowledge from libdbspec: profiles, capabilities, splitting, catalog queries and DDL | Proposed (after 1.0.0) |
-| [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Accepted (first released with 1.0.0-rc.1) |
+| [0059](0059-macos-preview-with-qt6.md) | macOS preview with Qt6, next to 1.0.0 | Accepted; "a preview" amended by ADR-0066 |
 | [0060](0060-windows-build-on-msys2-ucrt64-with-own-pcre.md) | Windows builds on MSYS2 UCRT64, with PCRE 8.45 built by the project | Accepted |
 | [0061](0061-qt6-on-windows-one-widgetset-everywhere.md) | Qt6 on Windows too: one widgetset, one font, one look | Accepted (branch; checks by hand open) |
 | [0062](0062-drag-the-query-editor-higher.md) | Drag the query editor higher | Accepted |
 | [0063](0063-qt6-and-the-editor-handle-before-1-0-0.md) | Qt6 on Windows and the editor handle still go into 1.0.0 | Accepted; the look of the dialogs changed by ADR-0064 |
 | [0064](0064-flatter-dialogs-under-qt6.md) | Flatter dialogs under Qt6 | Accepted |
+| [0066](0066-macos-supported-from-1-0-0.md) | macOS is a supported platform from 1.0.0: ADR-0059 amended | Accepted (check on a Mac open) |
 
 ## Numbering
 

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # macOS (Apple Silicon): first build, checklist
 
-**Preview (ADR-0059, supersedes ADR-0039):** Qt6, packaged by `tools/package-macos.sh` as an ad-hoc signed `.dmg`
+**Supported from 1.0.0 on (ADR-0066, amends ADR-0059):** Qt6, packaged by `tools/package-macos.sh` as an ad-hoc signed `.dmg`
 for Apple Silicon, built by the `macos` job of `.github/workflows/release.yml` (section 8). The Cocoa notes below
 are kept for reference.
 
@@ -176,7 +176,7 @@ Linux), with the Fusion style and the layout fixes made for Linux (ADR-0044, ADR
 pages are cut off and overlapped (rows outside their group boxes, native controls taller than the original's).
 Not compared yet: the main window, menus (Qt on macOS also uses the global menu bar), HiDPI, interaction.
 
-## 8. The preview package (ADR-0059)
+## 8. The package (ADR-0059, ADR-0066)
 
 `tools/package-macos.sh` on a Mac with `tools/macos-setup.sh` done (it adds `qtbase`):
 
@@ -200,5 +200,19 @@ at start; it leaves the install names of some copies at their Homebrew paths (th
 `perl` loads its own libraries, so the start test uses `/usr/bin/perl`. The connect dialog drawn on the runner is
 complete (Fusion style, nothing cut off).
 
+Since ADR-0066 (2026-12-28) the job is required: if it fails, the workflow publishes nothing.
+
 Not checked yet (on a Mac): the main window, menus (global menu bar), HiDPI, a connection, the SSH tunnel, opening the
-`.dmg` after a download (quarantine).
+`.dmg` after a download (quarantine). The checklist is `docs/macos-manual-test.md`; 1.0.0 waits for it.
+
+## 9. Tests (ADR-0066)
+
+`tests/ci-macos.sh` builds the backend and the FPCUnit tests and runs them against a throw-away MySQL 8.4 server from
+Homebrew (`brew install mysql@8.4`); the `macos` job of `.github/workflows/test.yml` runs it on every push. The SSH tunnel
+tests are ignored there (they need the container `tests/ci/sshd`). **Written on Linux and not run on a Mac yet**
+(2026-12-28). What was tried on Linux: its server commands in the mysql:8.4 image with `lower_case_table_names=1` (macOS uses
+2, also case-insensitive), against which all tests passed.
+
+## 10. Found in the manual test
+
+(Nothing recorded yet: `docs/macos-manual-test.md` has not been worked through.)

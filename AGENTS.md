@@ -83,16 +83,18 @@ the host. Work inside with `distrobox enter freepascal`.
   The screenshots of the developer modes work there, not on a Wayland desktop.
 - Programs using threads need `cthreads` as the first unit on Unix (`qbr.lpr` has it).
 
-## Toolchain (macOS, preview)
+## Toolchain (macOS)
 
-macOS is a preview with Qt6 (ADR-0059, supersedes ADR-0039): the release workflow builds an unsigned `.dmg` for
-Apple Silicon; faults on macOS do not block a release, and changes need not be checked on a Mac.
+macOS is a supported platform from 1.0.0 on (ADR-0066, amends ADR-0059), with Qt6, on Apple Silicon and macOS 15 or
+newer: faults on macOS block a release as they do on Windows and Linux, and a failing macOS build stops it. The release
+workflow builds a `.dmg` that is signed ad hoc, not notarised. `tests/ci-macos.sh` runs the FPCUnit tests against one
+Homebrew server (the matrix stays on Linux); what needs hands is in `docs/macos-manual-test.md`.
 `tools/macos-setup.sh` installs the Homebrew packages (backend libraries, Qt 6, cmake/ninja, mingw-w64 for
 `windres`) and checks for the Xcode command line tools and Lazarus 4.8 / FPC (installed by hand to
 `/Applications/Lazarus`). `./build.sh` builds into `backend/build-macos` (Cocoa unless `QBR_WIDGETSET=qt6`);
 `tools/package-macos.sh` builds the Qt6 package. In a bundle the runtime files are in `Contents/Resources`: find
 them with `AppPaths.RuntimeDir`, not next to `ParamStr(0)`. No container: macOS programs need the macOS SDK on the
-host. State and checklist: `docs/macos-setup.md`.
+host. State and build notes: `docs/macos-setup.md`.
 
 ## Everyday commands
 
@@ -105,7 +107,7 @@ tools/package-appimage.sh [--no-build]           # Linux AppImage in dist/, run 
 tools/package-appimage.sh --velopack             # plus the self-updating AppImage and feed in dist/Releases-linux (ADR-0037;
                                                  #   needs vpk in tools/cache/vpk, see the script header)
 QBR_FPC_IMAGE=qbr-fpc-f44 tools/package-appimage.sh   # the same without distrobox (plain container, used by CI)
-tools/package-macos.sh [--no-build]              # macOS preview .dmg in dist/, run on a Mac (ADR-0059)
+tools/package-macos.sh [--no-build]              # macOS .dmg in dist/, run on a Mac (ADR-0059, ADR-0066)
 git tag v$(cat VERSION) && git push origin v$(cat VERSION)   # release: GitHub Actions builds Windows + Linux and
                                                  #   publishes them (.github/workflows/release.yml, ADR-0040)
 
@@ -122,6 +124,7 @@ fpc -Fubindings -Fuapp/compat -Fuapp/src -FUtests/lib -FEtests/bin \
   -Fu/c/lazarus/fpc/3.2.2/units/x86_64-win64/fcl-fpcunit tests/qbr_tests.lpr
 QBR_TEST_PORT=33306 tests/bin/qbr_tests.exe --all --format=plain   # backend/build and ucrt64/bin on PATH
 pwsh tests/run-matrix.ps1                # all supported servers in throw-away containers
+tests/ci-macos.sh                        # on a Mac: backend and FPCUnit tests against one Homebrew MySQL (ADR-0066)
 tests/ci.sh [--only mysql:8.4]           # on a Linux host with podman: what the test workflow runs (ADR-0046):
                                          #   builds in tests/ci/Containerfile, then the server matrix
 
